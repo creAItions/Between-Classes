@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Between Classes iPhone design study</title>
+</head>
+<body>
+<style>
+  #planner-study {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 350px));
+    justify-content: center;
+    gap: 16px;
+    padding: 14px 8px;
+  }
+  #planner-study .screen {
+    --sheet: light-dark(#faf7ef, #1d1d1b);
+    --ink: light-dark(#211f1a, #f4eee1);
+    --type-secondary: light-dark(#625b50, #bfb6a5);
+    --line: light-dark(#dcd4c4, #514b41);
+    --line-strong: light-dark(#9d907a, #847967);
+    --action: light-dark(#233d72, #b5c9ff);
+    --action-ink: light-dark(#fffdf7, #161e31);
+    --accent-paper: light-dark(#efeadf, #302c25);
+    --science: light-dark(#36665c, #9fcdbd);
+    --history: light-dark(#755177, #d0abce);
+    --math: light-dark(#385e99, #a7c7fa);
+    --english: light-dark(#8b4134, #f0ab98);
+    --physics: light-dark(#705821, #e5c78d);
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 638px;
+    display: flex;
+    flex-direction: column;
+    color: var(--ink);
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: 19px;
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    overflow: hidden;
+  }
+  #planner-study .screen * { box-sizing: border-box; }
+  #planner-study .inset { padding-inline: 20px; }
+  #planner-study .nav-top, #planner-study .date, #planner-study .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #planner-study .nav-top { padding-top: 8px; min-height: 54px; font-weight: 620; }
+  #planner-study .nav-top .add {
+    display: grid;
+    min-width: 44px;
+    min-height: 44px;
+    place-items: center;
+    margin-right: -10px;
+    color: var(--action);
+  }
+  #planner-study .date { align-items: baseline; margin: 5px 0 0; }
+  #planner-study .date h2 {
+    font: 400 clamp(34px, 5.6vw, 40px)/1 Georgia, "Times New Roman", serif;
+    letter-spacing: -0.045em;
+    margin: 0;
+  }
+  #planner-study .date small { white-space: nowrap; }
+  #planner-study small, #planner-study .meta { color: var(--type-secondary); font-size: 12px; }
+  #planner-study .section-head { padding: 17px 0 5px; }
+  #planner-study .section-head h3 { font-size: 14px; font-weight: 650; margin: 0; }
+  #planner-study .section-head .link { color: var(--action); font-size: 12px; font-weight: 600; }
+  #planner-study .start-next { margin-top: 17px; border-block: 1px solid var(--line-strong); }
+  #planner-study .start-next .section-head { padding-top: 10px; }
+  #planner-study .agenda-row {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    align-items: start;
+    min-height: 49px;
+    padding-block: 9px;
+    border-bottom: 1px solid var(--line);
+  }
+  #planner-study .agenda-row:last-child { border-bottom: 0; }
+  #planner-study .agenda-row time, #planner-study .agenda-row .clock {
+    color: var(--type-secondary);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    padding-top: 3px;
+    white-space: nowrap;
+  }
+  #planner-study .agenda-row time b { color: var(--ink); font-size: 12px; font-weight: 650; }
+  #planner-study .entry, #planner-study .step-body { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+  #planner-study .entry { padding-left: 9px; border-left: 1px solid var(--line); }
+  #planner-study .entry .symbol { display: grid; place-items: center; width: 18px; min-height: 18px; flex: 0 0 18px; }
+  #planner-study .entry .symbol:has(i:empty)::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  #planner-study .entry .label { flex: 1; min-width: 0; }
+  #planner-study .entry strong { display: block; font-weight: 620; line-height: 1.27; }
+  #planner-study .entry .meta { display: block; margin-top: 2px; }
+  #planner-study .entry .chevron { flex: 0 0 13px; align-self: center; color: var(--type-secondary); }
+  #planner-study .step-body {
+    border-left: 2px solid var(--action);
+    padding-left: 9px;
+    flex-direction: column;
+    gap: 3px;
+  }
+  #planner-study .step-body strong { font-size: 17px; font-weight: 650; line-height: 1.2; }
+  #planner-study .step-actions { display: flex; align-items: center; margin-top: 3px; gap: 11px; }
+  #planner-study .primary { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 6px; background: var(--action); color: var(--action-ink); font-size: 12px; font-weight: 620; }
+  #planner-study .secondary { color: var(--action); font-size: 12px; font-weight: 620; }
+  #planner-study .week { margin-top: 15px; }
+  #planner-study .week-days { display: grid; grid-template-columns: repeat(7, 1fr); border-block: 1px solid var(--line); padding: 8px 0; }
+  #planner-study .week-days span { display: grid; justify-items: center; gap: 1px; min-width: 0; color: var(--type-secondary); font-size: 10px; }
+  #planner-study .week-days b { display: grid; place-items: center; min-width: 27px; min-height: 28px; font-size: 14px; color: var(--ink); font-weight: 560; }
+  #planner-study .week-days [aria-current] b { background: var(--action); color: var(--action-ink); border-radius: 5px; }
+  #planner-study .week-body .agenda-row { min-height: 55px; }
+  #planner-study .week-body .work-session { background: var(--accent-paper); }
+  #planner-study .week-body .work-session .entry { border-left: 2px solid var(--action); padding-left: 8px; }
+  #planner-study .week-body .work-session .clock { padding-left: 5px; }
+  #planner-study .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); margin-top: auto; padding: 8px 5px 10px; }
+  #planner-study .tabs span { display: grid; justify-items: center; align-content: center; gap: 3px; color: var(--type-secondary); font-size: 10px; min-height: 37px; }
+  #planner-study .tabs [aria-current] { color: var(--action); font-weight: 670; }
+  #planner-study svg { display: block; width: 17px; height: 17px; stroke-width: 1.65; }
+  #planner-study .add svg { width: 21px; height: 21px; }
+  #planner-study .add i:empty::before { content: "+"; font: 400 24px/1 Arial, sans-serif; }
+  #planner-study .primary svg { width: 11px; height: 11px; }
+  #planner-study .chevron svg { width: 13px; height: 13px; }
+  #planner-study .science { color: var(--science); }
+  #planner-study .history { color: var(--history); }
+  #planner-study .math { color: var(--math); }
+  #planner-study .english { color: var(--english); }
+  #planner-study .physics { color: var(--physics); }
+  @media (max-width: 640px) {
+    #planner-study { grid-template-columns: minmax(0, 380px); gap: 14px; padding-inline: 6px; }
+  }
+</style>
+<div id="planner-study">
+  <section class="screen" aria-label="Today screen design">
+    <div class="inset">
+      <header class="nav-top"><span>Today</span><span class="add" role="img" aria-label="Add"><i data-lucide="plus" aria-hidden="true"></i></span></header>
+      <div class="date"><h2>Wednesday</h2><small>Oct 14</small></div>
+      <section class="start-next" aria-label="Start next">
+        <div class="section-head"><h3>Start next</h3></div>
+        <div class="agenda-row">
+          <span class="clock">4:30 PM</span>
+          <div class="step-body">
+            <strong>Draft an outline</strong>
+            <span class="meta">History essay · Due Fri, Oct 16</span>
+            <div class="step-actions"><span class="primary"><i data-lucide="play" aria-hidden="true"></i>Start</span><span class="secondary">Move</span></div>
+          </div>
+        </div>
+      </section>
+      <section aria-label="Next class">
+        <div class="section-head"><h3>Next class</h3></div>
+        <div class="agenda-row">
+          <time datetime="17:00"><b>5:00</b> PM</time>
+          <div class="entry"><span class="symbol physics"><i data-lucide="magnet" aria-hidden="true"></i></span><div class="label"><strong>Physics</strong><span class="meta">Lecture · Room 204</span></div><span class="chevron"><i data-lucide="chevron-right" aria-hidden="true"></i></span></div>
+        </div>
+      </section>
+      <section aria-label="Due today">
+        <div class="section-head"><h3>Due today</h3><span class="link">See all</span></div>
+        <div class="agenda-row">
+          <time datetime="18:00"><b>6:00</b> PM</time>
+          <div class="entry"><span class="symbol science"><i data-lucide="flask-conical" aria-hidden="true"></i></span><div class="label"><strong>Lab questions</strong><span class="meta">Chemistry</span></div><span class="chevron"><i data-lucide="chevron-right" aria-hidden="true"></i></span></div>
+        </div>
+        <div class="agenda-row">
+          <time datetime="20:00"><b>8:00</b> PM</time>
+          <div class="entry"><span class="symbol math"><i data-lucide="calculator" aria-hidden="true"></i></span><div class="label"><strong>Problem set 4</strong><span class="meta">Algebra</span></div><span class="chevron"><i data-lucide="chevron-right" aria-hidden="true"></i></span></div>
+        </div>
+        <div class="agenda-row">
+          <time datetime="23:59"><b>11:59</b> PM</time>
+          <div class="entry"><span class="symbol english"><i data-lucide="book-open" aria-hidden="true"></i></span><div class="label"><strong>Reading quiz</strong><span class="meta">English</span></div><span class="chevron"><i data-lucide="chevron-right" aria-hidden="true"></i></span></div>
+        </div>
+      </section>
+    </div>
+    <nav aria-label="Planner tabs" class="tabs">
+      <span aria-current="page"><i data-lucide="sun" aria-hidden="true"></i>Today</span><span><i data-lucide="calendar" aria-hidden="true"></i>Schedule</span><span><i data-lucide="list-checks" aria-hidden="true"></i>Assignments</span><span><i data-lucide="book-open" aria-hidden="true"></i>Courses</span>
+    </nav>
+  </section>
+  <section class="screen" aria-label="Schedule screen design">
+    <div class="inset">
+      <header class="nav-top"><span>Schedule</span><span class="add" role="img" aria-label="Add"><i data-lucide="plus" aria-hidden="true"></i></span></header>
+      <div class="date"><h2>Oct 12–18</h2><small>2026</small></div>
+      <div class="week">
+        <div class="week-days" aria-label="Week of October 12">
+          <span>Mon<b>12</b></span><span>Tue<b>13</b></span><span aria-current="date">Wed<b>14</b></span><span>Thu<b>15</b></span><span>Fri<b>16</b></span><span>Sat<b>17</b></span><span>Sun<b>18</b></span>
+        </div>
+      </div>
+      <section class="week-body" aria-label="Wednesday agenda">
+        <div class="section-head"><h3>Wednesday, Oct 14</h3></div>
+        <div class="agenda-row work-session">
+          <span class="clock">4:30 PM</span>
+          <div class="entry"><span class="symbol history"><i data-lucide="landmark" aria-hidden="true"></i></span><div class="label"><strong>Draft an outline</strong><span class="meta">Work session · History essay</span></div><span class="chevron"><i data-lucide="chevron-right" aria-hidden="true"></i></span></div>
+        </div>
+        <div class="agenda-row">
+          <time datetime="17:00"><b>5:00</b> PM</time>
+          <div class="entry"><span class="symbol physics"><i data-lucide="magnet" aria-hidden="true"></i></span><div class="label"><strong>Physics</strong><span class="meta">Lecture · Room 204</span></div><span class="chevron"><i data-lucide="chevron-right" aria-hidden="true"></i></span></div>
+        </div>
+        <div class="agenda-row">
+          <time datetime="18:00"><b>6:00</b> PM</time>
+          <div class="entry"><span class="symbol science"><i data-lucide="flask-conical" aria-hidden="true"></i></span><div class="label"><strong>Lab questions</strong><span class="meta">Due · Chemistry</span></div><span class="chevron"><i data-lucide="chevron-right" aria-hidden="true"></i></span></div>
+        </div>
+        <div class="agenda-row">
+          <time datetime="20:00"><b>8:00</b> PM</time>
+          <div class="entry"><span class="symbol math"><i data-lucide="calculator" aria-hidden="true"></i></span><div class="label"><strong>Problem set 4</strong><span class="meta">Due · Algebra</span></div><span class="chevron"><i data-lucide="chevron-right" aria-hidden="true"></i></span></div>
+        </div>
+        <div class="agenda-row">
+          <time datetime="23:59"><b>11:59</b> PM</time>
+          <div class="entry"><span class="symbol english"><i data-lucide="book-open" aria-hidden="true"></i></span><div class="label"><strong>Reading quiz</strong><span class="meta">Due · English</span></div><span class="chevron"><i data-lucide="chevron-right" aria-hidden="true"></i></span></div>
+        </div>
+      </section>
+    </div>
+    <nav aria-label="Planner tabs" class="tabs">
+      <span><i data-lucide="sun" aria-hidden="true"></i>Today</span><span aria-current="page"><i data-lucide="calendar" aria-hidden="true"></i>Schedule</span><span><i data-lucide="list-checks" aria-hidden="true"></i>Assignments</span><span><i data-lucide="book-open" aria-hidden="true"></i>Courses</span>
+    </nav>
+  </section>
+</div>
+
+<style>
+html{color-scheme:light dark}body{margin:0;background:light-dark(#eeece6,#141413)}
+#planner-study i[data-lucide]{display:block;width:17px;height:17px;background:currentColor;mask-size:contain;mask-repeat:no-repeat;mask-position:center}
+#planner-study .add i{width:21px;height:21px}#planner-study .primary i{width:11px;height:11px}#planner-study .chevron i{width:13px;height:13px}#planner-study .entry .symbol:has(i:empty)::before,#planner-study .add i:empty::before{display:none}
+#planner-study i[data-lucide="plus"]{mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAAx0lEQVR4nO3bMQ7DIBAAQeP//5lUKe0iQlpBZlqaQyu647oAAAAAAAAAONWoB/jFnHM+nY0xtrrTXQ/w7wSICRATICZATICYADEBYgLEBIgJEBMgJkBMgJgAMQFiAsQEiAkQEyAmQEyAmAAxAWLLl5jelqZOsXL5ywuICRATICZATICYALGtdum//A9gGQFiAsQEiAkQEyAmQEyAmAAxAWICxASICRATICZATICYADEBYgLEBIgJEBMgJkBMAAAAAAAAAIBzfQCb2Axwy/FjnAAAAABJRU5ErkJggg==)}
+#planner-study i[data-lucide="play"]{mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAB0ElEQVR4nO3c3U7DMBBE4Qni/V85XNCVLKigSdN6Z3y+e1C0x+uWH1UCAAAAAAAAAADAGvZ932c/wwzb7AeQfg9/27YWz/UOH7Mf4J6VtmHKSTsy4PRtaLkBo/RtaB9A+o6QGsIiQEmMYBVAytsGuwAlJYRtgOIewT6A5L0N7QJsN2e+1jFCuwDlmQhOIdoGkNbYhtYBytkQDttgEaAkXktWAaS8a8kuQEnZBtsAUsY2WAcoztsQEUDy3YaYAMXtLWtcgOJyLcUGkDyupegApfM2LBFA6rsNywQo3bZhuQBSr21YMkDp8JZ16QDlTISr/mOPADdHt4ENeJF3/y8qAX549GRfFerzim+SYNYv5NgAnRv+VcGW3oCzQ7zydWLJAM+c3qtfpJcL0OHUj5YJ0OnUj5YI0O3Uj6IDdD31o9gAnU/9KC6Ay+BLTACH6+aeiABup35kHcD11I9sAzif+pFdgIRTP7IKkHLqRxYBEgdfWgdIu27uaRsg+dSP2n9g0xFuw5cab8ARjoMv9n8Tdh6+ZLwB7oMvdgFSBl+srqC04UsmG5A4+NJ+A5KHL0386OL/fhZIH3yZtgF/DXiV4bcy+yMDAAAAAAAAAAAAXuULjdUQpp5xRl0AAAAASUVORK5CYII=)}
+#planner-study i[data-lucide="chevron-right"]{mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABl0lEQVR4nO3XO3bCQBQE0ZL3v2c5ciKjjwPD656qlESnL2gGMDMzMzMzMzMzMzMzM7MPtO/7/ulneEdfn36AV/2MvwLCOIDj6O0IowDOxm5GGAPQPPJVYwC2bduuPm8FGgMAayKMAoD1EMYBPKkJYSTA3a8AehBGAsA6CGMB4BlCeqMBoP9QHg8A3QgRANCLEAPwpESEKIDGm1EUAPQhxAFA1/U0EgB6DuVYAOhAiAaAfIR4gCdNRqgASL4ZVQBALkINAGReT6sAIO9QrgOALIRKAMhBqAVIqRog4VCuBrh6zUzBqQa4yjPgn7sb2F/AP5YyPhQCJI0PZQBT3ut/qQbgyfjTvv1QApA6PpQA3DV1fCgASDt0j0UDpI8PwQAN40MoQOJ186w4gOQbz6uiANrGhzCAu9LGhyCAlkP3WARA6/gQANA8PgwHaLpunjUWoPHG86qRAKuMD0MB7moZHwYCtB+6x0YBrDY+DAJYcXwYBNA68F1jAOAcoRlnFAD8Hrt5/NGt8C/YzMzMzMzMzMzMzMzM3tA337TUZ6CE320AAAAASUVORK5CYII=)}
+#planner-study i[data-lucide="sun"]{mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACWklEQVR4nO2c227EMAhESf//n9MnS1bazW2BmUnmvFZtMQe8Dlk5whhjjDHGGPM2FnQAV1nXdf30s2VZ5Nbzgw7g7VgAGAsAYwFgLACMBYCxADAWAKZEwN7DkipVa0oXMAJ9koTKNaU+uv8XoOJ4YKZ6TWkd8Kk6lDuhY00pAo4CUpTQtaYUAWdaUknCmViztqG0LegpEjqTH5F8ClKX0J38iIJjqKoERPIjih7EjgJlPJqiYi4bRXwKmDH5A0TMpbOgbeDMyR8oxnwI455/hGLMxughub896btBMsHe2ZMVZNAHmPFhyCyC+pVk1kmE+URDWRmVCWPrBroOqK5Wtm6gE/A2qNrxbHXubSMZf6MTiiAi8sfBqPHyVWS2oKvJYkjuGSgEHFXr3WQe/R7DBzKFgD2+rWT2TqAX8HRS39/eqbauwVrm/7m6de39fXcAGAsAYwFgLACMBYCxADAUDynVR1Hmd8juADD0Ar6d1zDMe/agEFA1NKsa8mVCIeAMVyWwV/4AXgEzfiNGQEflsiQ/QmgLeip0Aqqrk6n6Iwi3oJnM7Ygt8QO6DpjJShpr8iPIO2DG344mgnm2Y8xfVJ5KZ7piLv8QVrzAqTPmUgHbBShI6I65TIDiBU6ImCGX9jFKQMVcdmnfHoxHRdQtL6kCVJM/QEgov7Rvhjn5g24JLZf2RWgkf9ApoeXSPqXkD7rWVH5pn2LyBx1rSk/O3JpVye8exlWuqezSPuXK31K5JsilfYpUrYn6jdgbsAAwFgDGAsBYABgLAGMBYCwAjAUYY4wxxhjzPn4Bp2JgeK7KrPQAAAAASUVORK5CYII=)}
+#planner-study i[data-lucide="calendar"]{mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABT0lEQVR4nO3d0U6DMABAUTD+/y/j05JFxegou46e87pkpVxKYIRsWQAAAACYxVoMum3btvfZuq6nb1M9/r23Zw7GVwLEBIgJEBMgJkBMgNhp17w/XWu/qjPuEYZ/4RV3/GcjQww9Bc2w85dl7DyHBZhl59+Mmu+QALPt/JsR83YVFDscYNaj/+bo/N9Hbch39q4W6p+DHxn/rAPNKSh26grY8+yHHv9t/HtWQEyAmAAxAWICxASICRA79T5g9p8pfsMKiAkQEyAmQEyAmACx5IHMK/JA5qIEiAkQEyAmQEyAmAAxAWICxASICRATICZATICYADEBYgLEBIgJEBMgJkBMgJgAMQFiAsQEiAkQEyAmQEyAmAAxAWICxLyoHTu8Aq70GtIjjs7fKSg2JMCsq2DEvIetgNkijJrv0FPQLBFGztP/B/zBLAcYAAAAcFkf8I9MmWRrHwsAAAAASUVORK5CYII=)}
+#planner-study i[data-lucide="list-checks"]{mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABdElEQVR4nO3ay07DMBQE0BvE//9yWJRKqPRhO49p5XN2bGg1U5yQThUAAAAAAAda13VNv4d38JV40Wv4SggV8NfsJZxewL3AZy7h1AKeBT1rCacV8CrgZVmWs97LO4lfA6rmDb+q6vuMF9nzePmEo6rnAzX8F9AahKPnuaECWu/jhf9adwG3oY4eCcK/6CrgUdju7cc1F9Bz3Dh62jUX0BLa+mvr75lJdxhbjhbh/9d9ERbivoZuQ0dKUNx9w/+I9QQq/Mc2PQtqCVb4z21+GCfgbXZ5GnpbwvVn5QBwj4d1F3ZBYfHvhGcvwS4ozC4ozC4oLH4NqJo3/Cq7oEPYBX0Qu6Awu6Awu6Awu6Awu6Awu6Awu6Awu6Awu6Awu6Awu6AwuyAATudh3YVdUFj8O+HZS7ALCrMLCrMLCotfA6rmDb/KLugQdkEfxC4ozC4ozC4ozC4ozC4ozC4ozC4ozC4ozC4ozC4ozC4ozC4IAAAAAJjDDxDnRENY975GAAAAAElFTkSuQmCC)}
+#planner-study i[data-lucide="book-open"]{mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABqklEQVR4nO3cS26EMBAAUYhy/yuTTTqyRkgx/lUD9fYjbNcYsbG3TZIkSZIkSZIkSVPtV39wHMcx5MH7fvnZsxFzwwL8DSBBiNFz2rb6eeEBSitjzJxHqJlP1YRXDLY0M0S2uXyvGsgV5SKNiLF60a9IGaAUi9cSIvPCh/QBQu2uuMOil7oDtL4iehbqbFeMWHhiLtgOiMmOCDFqLAT8FTT6X9zyXBIeoDRiV9Q+I4tUAUKWd/sKKQOUenZF5oUP6QOE2l1xh0UvfdEDeDsDwAwAMwDMADADwAwAMwDMADADwAwAMwDMADADwAwAMwDMADADwAwAMwDMADADwAwAMwDMADADwAwAMwDMADADwAwAMwDMADADwAwAMwDMADADwLqPqbYepM54nJS4aQU7J9xzD9CssRDwg9qjb8dqeS4JD1BasSuyLHyonig18LMYV68qIMZe+yeq/gqi3tXHr9W/7XGri1ufaGqAUTKGJHb5qz8BA/kpjAcovfHOuBSD+PSmO+NSDebM0++MSzuwT0+9My79AM886c64W4sQGb6kJEmSJEmSpP/8AOG9yHhAmgtWAAAAAElFTkSuQmCC)}
+#planner-study i[data-lucide="flask-conical"]{mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAB2UlEQVR4nO3da1IDIRBFYcb973n8YVGlljEE6D4EzreAed2+hOiUliJJkiRJSnXRF3Df901fw3Vd2HP4oE6sLwYAMwCYAcAMAGYAMHwbWsr/W9EZW8To44+wATADgBkAzABgBgAzAJgBwAwAZgAwA4AZAMwAYAYAMwCYAcAMAGYAMAOAGQAMD4B+NZE+Px7A6dAAnk3frDcWnh2HbIENgGEBZE1/6/GoFtgAGBJA9vS3HpdogQ2ApQdATX/r8bNbkBoA/aWnVeZ1LrUEZb2pTL8R/V1aAPTS8+r5slqwVANOlBLAatPfet6MFtgAWHgAq05/6/mjW2ADYKHT9y77/hZRTQ1rwE4Pv5S4+3EJgoUEsNv0VxH3ZQNg0wPYdfqr2fdnA2BTt1arf+l6Rda92ADYtAB2mv5S8n5EMSWA3T94H5lx3ylL0LtNf5Vx3cMB7Lb0/Ba9FPkhDBsKYPfpryJbYANg3QGcMv1VVAtsAKwrgNOmv4powVADdn3QvXqeR+gu6DTpDdC4rgBcev6WvgQ9suvS5O+EN9QdgMvQT73PwxezGvli1qZC/znCKUaWYxsAMwDYcACn74ZG798GdJr2p3RmHKQ65QN5ZuunNuD05UiSJEmSWnwCDtXIid0x9y0AAAAASUVORK5CYII=)}
+#planner-study i[data-lucide="calculator"]{mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABiElEQVR4nO3dUW7CMBQFUadi/1tOfxopoqVI4V3Pw8xZgJE9OCTxB2NIkiRJkiTpU2yzPmjf933WZ1XZti2+PvEPeMeFv5cM8ZUaeIw1Fn+M7DxiAVZZ/ENqPpEAqy3+ITGv6CVIz5UHWPXbf6ie361ysGdm3NZVmfVF8hIEMwDMADADwAwAMwDMADADwAwAMwDMADADwAwAm/o29C8dXl+Tb2ndATADwAwAMwDMADADwPDb0Hc6qE9wB8AMADMAzAAwA8AMADMAzAAw/EHs7Hw2kHhAS49/RZsdcH8wU31Qkx7/qhYBHi1G1SKlx39FiwCfzACwFgEe/SBW/VCmx39FiwBj/F6M6sVJj39Vq9vQ9KJ0WfSzNjvgUxkAZgCYAWAGgBkAZgCYAWCtHsQ8DwB5HgDyPEAYA8BaBPA8oAHPAxrwPEDTGQBmAJgBYAaATb0L6vDo3035Duh4q1epen5egmCRAKvugsS8YjtgtQip+UQvQatESM7D/xH7xypfIEmSJEmSpB/fda2IsHHgI1cAAAAASUVORK5CYII=)}
+#planner-study i[data-lucide="landmark"]{mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABjElEQVR4nO3cwW6DMBAAUbv//8/0VClCaYOxvbNL5516aGDxAGmTKK1JkiRJkkJ1eoAZx3EcPz/33kseS8mhXxf+rFqIUsP+tfBnVUJ80QNcNbL4d36fkv4sWbGQma+GtIPtOIMzhkg3UMStI1OINIPcXfjee5957J3HrYQP0Nq9xX+3eKu2Ewnd+Y4zt9rVgOw0YpGqhAjdGbEo2UOE7CTDImSY4e32d268tXxPjNnmSXWgrcVc+plmW77BTAf3SYZZH3+PvYKcfXoDlRf+jDiWqUXI9oS2SuRx3XrQk87630Qd49AvV3mTI4OrIcq8I/ZUQwEq3UJoV+8WXgEwA2zicwBo5FZtAEmSIFv+sdr96eXq23/lX0EwA8AMADMAzAAwA8AMADMAzAAwA8AMADMAzAAwA8AMADMAzAAwA8AMADMAzAAwA8AMADMAzAAwA8AMADMADPuqgieZ+cCuVwDMADADwAwAMwDMAJIk6X8afg3D134+8+tqCjEAzAAwA8AMADOAJEmSJAX7BnL8pHbKRgrNAAAAAElFTkSuQmCC)}
+#planner-study i[data-lucide="magnet"]{mask-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACEUlEQVR4nO3c246DMAyEYbPa939l9maRKkQ5BNsztP933QaHSVIIbSMAAAAAAAAAAABQaspucJ7n+W4b0zSl1xWRU1tEbn0/WQ1lyjpRVW1mtmUZQITvCctuM2UqVXRwkTHdneuznQHfggDECEDst/oAZ9bIyjX6iLo+ZoAYAYgRgBgBiBGAGAGIEYAYAYiV34gpb7LOUNfHDBAjADECECMAMQIQIwAxngfwPOC7EYAYAYgRgBgBiBGAGAGIEYAYAYgRgBgBiNkHcHcfRv3I8YhFAEcbYqMnce9907+RdjNZBHDG1RCOXu8yM2wCyNwWPvM6h9EfYRRARE4ITzr5EU0/0rvaYacf1WX3bS1lBmSPqKoR6lhnyxI0MqIdTlbHB3VaABWjNqtN59raPoRHR9Pdjo6+v+syNTUAl7V7eb1LPXtaL0PvjKqrd653TlLnTVr738I4XYO/01l/+42YyxbAO931lQTwhFE+oqJfkq0I11mgqKssgE+bBVX9kW3Guc0CVT2lAVQ9aMlWveG2p/zr6UdeO9+5bLmE39Lhq52tDMKplgiDGbAle1aM7sZ2zJLWK5W7WxHuxxthOQO2nJ0VLmv7WbJr9ey/OHb+y+TdY3YfcM1hxCpvGuUBvGrdBja5U7coYs3pWxHVrIrZ8tS1/SzbwtYcvllRwb7ALU9/4vYxliAcrqQAAAAAAACAI3/iuQx/fJrMCQAAAABJRU5ErkJggg==)}
+</style>
+</body>
+</html>
