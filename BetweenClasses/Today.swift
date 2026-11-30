@@ -119,12 +119,15 @@ struct TodayView: View {
 
     private func actionSection(_ action: TodayAction, now: Date) -> some View {
         let missed = action.session.map { $0.endsAt <= now } ?? false
+        let assignmentSteps = steps.filter { $0.assignmentID == action.assignment.id }
+        let readyToSubmit = action.session == nil && action.step == nil && !assignmentSteps.isEmpty
+            && assignmentSteps.allSatisfy { $0.completedAt != nil }
         let planLabel = action.session.map { session in
             let time = session.scheduledAt.formatted(date: .omitted, time: .shortened)
             return Calendar.current.isDate(session.scheduledAt, inSameDayAs: now)
                 ? time : "\(session.scheduledAt.formatted(.dateTime.weekday(.abbreviated))) \(time)"
         }
-        let heading = missed ? "Planned earlier" : "Start next"
+        let heading = readyToSubmit ? "Ready to submit" : missed ? "Planned earlier" : "Start next"
         return VStack(alignment: .leading, spacing: 10) {
             Divider().overlay(PlannerStyle.strongRule)
             sectionHeading(heading)
@@ -145,9 +148,17 @@ struct TodayView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 13) { actionButtons(action, missed: missed) }
-                        VStack(alignment: .leading, spacing: 8) { actionButtons(action, missed: missed) }
+                    if readyToSubmit {
+                        NavigationLink("Review assignment") {
+                            AssignmentDetailView(assignment: action.assignment)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .foregroundStyle(PlannerStyle.accentText)
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 13) { actionButtons(action, missed: missed) }
+                            VStack(alignment: .leading, spacing: 8) { actionButtons(action, missed: missed) }
+                        }
                     }
                 }
             }
