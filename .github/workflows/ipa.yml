@@ -1,0 +1,55 @@
+name: Package iPhone IPA
+
+on:
+  push:
+    branches: [ipa-build]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archive the iPhone app
+        run: |
+          xcodebuild -version
+          security find-identity -v -p codesigning | tail -n 1
+          xcodebuild -project BetweenClasses.xcodeproj -scheme BetweenClasses \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/BetweenClasses.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
+      - name: Verify and package the device build
+        shell: bash
+        run: |
+          app="$RUNNER_TEMP/BetweenClasses.xcarchive/Products/Applications/BetweenClasses.app"
+          extension="$app/PlugIns/BetweenClassesWidgets.appex"
+          for bundle in "$app" "$extension"; do
+            plist="$bundle/Info.plist"
+            executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
+            platform=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$plist")
+            test "$platform" = iPhoneOS
+            xcrun lipo -verify_arch arm64 "$bundle/$executable"
+            xcrun vtool -show-build "$bundle/$executable" | tee "$RUNNER_TEMP/platform.txt"
+            grep -Eq 'platform[[:space:]]+IOS$' "$RUNNER_TEMP/platform.txt"
+          done
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = com.creaitions.betweenclasses
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$extension/Info.plist")" = com.creaitions.betweenclasses.widgets
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSSupportsLiveActivities' "$app/Info.plist")" = true
+
+          stage="$RUNNER_TEMP/ipa-staging"
+          ipa="$RUNNER_TEMP/BetweenClasses-unsigned.ipa"
+          mkdir -p "$stage/Payload"
+          ditto "$app" "$stage/Payload/BetweenClasses.app"
+          (cd "$stage" && /usr/bin/zip -qry "$ipa" Payload)
+          /usr/bin/unzip -t "$ipa"
+      - name: Upload the IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: BetweenClasses-unsigned-IPA
+          path: ${{ runner.temp }}/BetweenClasses-unsigned.ipa
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
