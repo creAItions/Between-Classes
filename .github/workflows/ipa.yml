@@ -31,9 +31,9 @@ jobs:
             executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
             platform=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$plist")
             test "$platform" = iPhoneOS
-            xcrun lipo -verify_arch arm64 "$bundle/$executable"
+            xcrun lipo "$bundle/$executable" -verify_arch arm64
             xcrun vtool -show-build "$bundle/$executable" | tee "$RUNNER_TEMP/platform.txt"
-            grep -Eq 'platform[[:space:]]+IOS$' "$RUNNER_TEMP/platform.txt"
+            grep -Eq '^[[:space:]]*platform[[:space:]]+IOS[[:space:]]*$' "$RUNNER_TEMP/platform.txt"
           done
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = com.creaitions.betweenclasses
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$extension/Info.plist")" = com.creaitions.betweenclasses.widgets
