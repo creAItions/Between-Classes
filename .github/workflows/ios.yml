@@ -13,15 +13,16 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-15
-    timeout-minutes: 20
+    runs-on: macos-15-intel
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
-      - name: Build for the iPhone simulator
+      - name: Build app and tests for the iPhone simulator
         run: |
           xcodebuild -version
           xcodebuild -project BetweenClasses.xcodeproj -scheme BetweenClasses \
-            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/BetweenClasses" \
+            CODE_SIGNING_ALLOWED=NO build-for-testing
       - name: Select an iPhone simulator
         id: simulator
         shell: bash
@@ -35,8 +36,13 @@ jobs:
             exit 1
           fi
           echo "id=$destination" >> "$GITHUB_OUTPUT"
-      - name: Build and test
+      - name: Boot the iPhone simulator
+        timeout-minutes: 3
+        run: xcrun simctl bootstatus '${{ steps.simulator.outputs.id }}' -b
+      - name: Run XCTest
+        timeout-minutes: 5
         run: |
           xcodebuild -project BetweenClasses.xcodeproj -scheme BetweenClasses \
             -destination 'platform=iOS Simulator,id=${{ steps.simulator.outputs.id }}' \
-            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
+            -derivedDataPath "$RUNNER_TEMP/BetweenClasses" \
+            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test-without-building
