@@ -1,0 +1,36 @@
+name: iPhone build and tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select an iPhone simulator
+        id: simulator
+        shell: bash
+        run: |
+          xcodebuild -version
+          destination=$(xcodebuild -project BetweenClasses.xcodeproj -scheme BetweenClasses -showdestinations | \
+            python3 -c 'import re, sys; print(next((m[1] for line in sys.stdin if "platform:iOS Simulator" in line and "name:iPhone" in line and (m := re.search(r"id:([0-9a-fA-F-]{36})", line))), ""))')
+          if [[ -z "$destination" ]]; then
+            echo "No iPhone simulator is available for this scheme."
+            exit 1
+          fi
+          echo "id=$destination" >> "$GITHUB_OUTPUT"
+      - name: Build and test
+        run: |
+          xcodebuild -project BetweenClasses.xcodeproj -scheme BetweenClasses \
+            -destination 'platform=iOS Simulator,id=${{ steps.simulator.outputs.id }}' \
+            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test

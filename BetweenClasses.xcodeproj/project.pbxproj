@@ -1,0 +1,255 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		D10000000000000000000001 /* BetweenClassesWidgets.appex in Embed App Extensions */ = {
+			isa = PBXBuildFile;
+			fileRef = C10000000000000000000002 /* BetweenClassesWidgets.appex */;
+			settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); };
+		};
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F10000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E10000000000000000000002;
+			remoteInfo = BetweenClassesWidgets;
+		};
+		F10000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E10000000000000000000001;
+			remoteInfo = BetweenClasses;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		E20000000000000000000004 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (D10000000000000000000001 /* BetweenClassesWidgets.appex in Embed App Extensions */, );
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		C10000000000000000000001 /* BetweenClasses.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BetweenClasses.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C10000000000000000000002 /* BetweenClassesWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BetweenClassesWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C10000000000000000000003 /* BetweenClassesTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BetweenClassesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C10000000000000000000004 /* App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
+		C10000000000000000000005 /* Widgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widgets-Info.plist"; sourceTree = "<group>"; };
+		C10000000000000000000006 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		C10000000000000000000007 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
+		C10000000000000000000008 /* Widgets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Widgets.xcconfig; sourceTree = "<group>"; };
+		C10000000000000000000009 /* Tests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Tests.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		B10000000000000000000001 /* BetweenClasses */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BetweenClasses; sourceTree = "<group>"; };
+		B10000000000000000000002 /* BetweenClassesWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BetweenClassesWidgets; sourceTree = "<group>"; };
+		B10000000000000000000003 /* BetweenClassesTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BetweenClassesTests; sourceTree = "<group>"; };
+		B10000000000000000000004 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		E20000000000000000000002 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		E21000000000000000000002 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		E22000000000000000000002 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000001 /* BetweenClasses */,
+				B10000000000000000000002 /* BetweenClassesWidgets */,
+				B10000000000000000000003 /* BetweenClassesTests */,
+				B10000000000000000000004 /* Shared */,
+				A10000000000000000000004 /* Configuration */,
+				A10000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000001 /* BetweenClasses.app */,
+				C10000000000000000000002 /* BetweenClassesWidgets.appex */,
+				C10000000000000000000003 /* BetweenClassesTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000004 /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000004 /* App-Info.plist */,
+				C10000000000000000000005 /* Widgets-Info.plist */,
+				C10000000000000000000006 /* Base.xcconfig */,
+				C10000000000000000000007 /* App.xcconfig */,
+				C10000000000000000000008 /* Widgets.xcconfig */,
+				C10000000000000000000009 /* Tests.xcconfig */,
+			);
+			path = Configuration;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E10000000000000000000001 /* BetweenClasses */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F30000000000000000000002 /* Build configuration list for app */;
+			buildPhases = (
+				E20000000000000000000001 /* Sources */,
+				E20000000000000000000002 /* Frameworks */,
+				E20000000000000000000003 /* Resources */,
+				E20000000000000000000004 /* Embed App Extensions */,
+			);
+			buildRules = ();
+			dependencies = (F20000000000000000000001 /* PBXTargetDependency */, );
+			fileSystemSynchronizedGroups = (
+				B10000000000000000000001 /* BetweenClasses */,
+				B10000000000000000000004 /* Shared */,
+			);
+			name = BetweenClasses;
+			packageProductDependencies = ();
+			productName = BetweenClasses;
+			productReference = C10000000000000000000001 /* BetweenClasses.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E10000000000000000000002 /* BetweenClassesWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F30000000000000000000003 /* Build configuration list for widget */;
+			buildPhases = (
+				E21000000000000000000001 /* Sources */,
+				E21000000000000000000002 /* Frameworks */,
+				E21000000000000000000003 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (
+				B10000000000000000000002 /* BetweenClassesWidgets */,
+				B10000000000000000000004 /* Shared */,
+			);
+			name = BetweenClassesWidgets;
+			packageProductDependencies = ();
+			productName = BetweenClassesWidgets;
+			productReference = C10000000000000000000002 /* BetweenClassesWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		E10000000000000000000003 /* BetweenClassesTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F30000000000000000000004 /* Build configuration list for tests */;
+			buildPhases = (
+				E22000000000000000000001 /* Sources */,
+				E22000000000000000000002 /* Frameworks */,
+				E22000000000000000000003 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = (F20000000000000000000002 /* PBXTargetDependency */, );
+			fileSystemSynchronizedGroups = (B10000000000000000000003 /* BetweenClassesTests */, );
+			name = BetweenClassesTests;
+			packageProductDependencies = ();
+			productName = BetweenClassesTests;
+			productReference = C10000000000000000000003 /* BetweenClassesTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					E10000000000000000000001 = {CreatedOnToolsVersion = 16.0; };
+					E10000000000000000000002 = {CreatedOnToolsVersion = 16.0; };
+					E10000000000000000000003 = {CreatedOnToolsVersion = 16.0; TestTargetID = E10000000000000000000001; };
+				};
+			};
+			buildConfigurationList = F30000000000000000000001 /* Build configuration list for project */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = A10000000000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A10000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E10000000000000000000001 /* BetweenClasses */,
+				E10000000000000000000002 /* BetweenClassesWidgets */,
+				E10000000000000000000003 /* BetweenClassesTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E20000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		E21000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		E22000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E20000000000000000000001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		E21000000000000000000001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		E22000000000000000000001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F20000000000000000000001 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = E10000000000000000000002 /* BetweenClassesWidgets */; targetProxy = F10000000000000000000001 /* PBXContainerItemProxy */; };
+		F20000000000000000000002 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = E10000000000000000000001 /* BetweenClasses */; targetProxy = F10000000000000000000002 /* PBXContainerItemProxy */; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		F31000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C10000000000000000000006 /* Base.xcconfig */;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		F31000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C10000000000000000000006 /* Base.xcconfig */;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		F31000000000000000000003 /* Debug */ = {isa = XCBuildConfiguration; baseConfigurationReference = C10000000000000000000007 /* App.xcconfig */; buildSettings = {}; name = Debug; };
+		F31000000000000000000004 /* Release */ = {isa = XCBuildConfiguration; baseConfigurationReference = C10000000000000000000007 /* App.xcconfig */; buildSettings = {}; name = Release; };
+		F31000000000000000000005 /* Debug */ = {isa = XCBuildConfiguration; baseConfigurationReference = C10000000000000000000008 /* Widgets.xcconfig */; buildSettings = {}; name = Debug; };
+		F31000000000000000000006 /* Release */ = {isa = XCBuildConfiguration; baseConfigurationReference = C10000000000000000000008 /* Widgets.xcconfig */; buildSettings = {}; name = Release; };
+		F31000000000000000000007 /* Debug */ = {isa = XCBuildConfiguration; baseConfigurationReference = C10000000000000000000009 /* Tests.xcconfig */; buildSettings = {}; name = Debug; };
+		F31000000000000000000008 /* Release */ = {isa = XCBuildConfiguration; baseConfigurationReference = C10000000000000000000009 /* Tests.xcconfig */; buildSettings = {}; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F30000000000000000000001 /* Build configuration list for project */ = {isa = XCConfigurationList; buildConfigurations = (F31000000000000000000001 /* Debug */, F31000000000000000000002 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		F30000000000000000000002 /* Build configuration list for app */ = {isa = XCConfigurationList; buildConfigurations = (F31000000000000000000003 /* Debug */, F31000000000000000000004 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		F30000000000000000000003 /* Build configuration list for widget */ = {isa = XCConfigurationList; buildConfigurations = (F31000000000000000000005 /* Debug */, F31000000000000000000006 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		F30000000000000000000004 /* Build configuration list for tests */ = {isa = XCConfigurationList; buildConfigurations = (F31000000000000000000007 /* Debug */, F31000000000000000000008 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = A10000000000000000000001 /* Project object */;
+}
