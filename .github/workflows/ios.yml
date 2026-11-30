@@ -17,13 +17,19 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Build for the iPhone simulator
+        run: |
+          xcodebuild -version
+          xcodebuild -project BetweenClasses.xcodeproj -scheme BetweenClasses \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
       - name: Select an iPhone simulator
         id: simulator
         shell: bash
         run: |
-          xcodebuild -version
-          destination=$(xcodebuild -project BetweenClasses.xcodeproj -scheme BetweenClasses -showdestinations | \
-            python3 -c 'import re, sys; print(next((m[1] for line in sys.stdin if "platform:iOS Simulator" in line and "name:iPhone" in line and (m := re.search(r"id:([0-9a-fA-F-]{36})", line))), ""))')
+          xcodebuild -project BetweenClasses.xcodeproj -scheme BetweenClasses -showdestinations
+          xcrun simctl list devices available
+          destination=$(xcrun simctl list devices available --json | \
+            python3 -c 'import json, sys; data = json.load(sys.stdin)["devices"]; print(next((device["udid"] for runtime, devices in data.items() if ".iOS-" in runtime for device in devices if device["name"].startswith("iPhone")), ""))')
           if [[ -z "$destination" ]]; then
             echo "No iPhone simulator is available for this scheme."
             exit 1
