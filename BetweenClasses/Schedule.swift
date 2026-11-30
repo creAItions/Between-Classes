@@ -87,7 +87,7 @@ struct ScheduleView: View {
                 .accessibilityLabel("Previous week")
 
                 Text(selectedDay, format: .dateTime.month(.wide).year())
-                    .font(.subheadline.weight(.semibold))
+                    .font(.system(.title3, design: .serif).weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
 
                 Button { moveWeek(by: 1) } label: {
@@ -268,27 +268,8 @@ private struct ScheduleRow: View {
     let detail: String
     let tintKey: String?
     let icon: String
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .caption) private var timeWidth: CGFloat = 72
-
     var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 6) {
-                timeLabel
-                description
-            }
-            .padding(.vertical, 5)
-        } else {
-            HStack(alignment: .top, spacing: 12) {
-                timeLabel.frame(width: timeWidth, alignment: .leading)
-                description
-            }
-            .padding(.vertical, 5)
-        }
-    }
-
-    private var timeLabel: some View {
-        Text(time).font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(PlannerStyle.muted)
+        TimelineRow(time: time) { description }
     }
 
     private var description: some View {

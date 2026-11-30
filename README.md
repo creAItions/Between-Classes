@@ -13,7 +13,7 @@ The app uses SwiftUI and on-device SwiftData. It has System, Light, and Dark app
 
 Open `BetweenClasses.xcodeproj` in Xcode 16 or later, select the **BetweenClasses** scheme and an iPhone simulator, then choose **Run**. The app targets iOS 17 and later. For a physical iPhone, choose your signing team for both the app and its Live Activity extension.
 
-Press **⌘U** to run the calendar and deadline tests. GitHub Actions builds the app and runs the test suite on an iPhone simulator.
+Press **⌘U** to run the calendar, deadline, and focus timer tests. GitHub Actions builds the app and runs the test suite on an iPhone simulator.
 
 ## Design preview
 
