@@ -96,7 +96,7 @@ private struct SchoolConnectionView: View {
         .task { await restoreAndLoad() }
         .onChange(of: state.isBusy) { _, isBusy in
             // Account restoration can already be running in the Connections list.
-            if !isBusy { Task { await loadInitialClasses() } }
+            if !isBusy { Task { await restoreAndLoad() } }
         }
         .onChange(of: state.account?.id, initial: true) { _, _ in
             selectedCourseIDs = state.selectedCourseIDs
