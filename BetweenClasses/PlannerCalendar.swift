@@ -73,7 +73,7 @@ enum PlannerCalendar {
     }
 
     static func deadline(for assignment: Assignment, calendar: Calendar = .current) -> Date? {
-        guard let dueDate = assignment.dueDate else { return nil }
+        guard let dueDate = assignment.dueDate(in: calendar) else { return nil }
         if assignment.dueHasTime { return dueDate }
         guard let nextDay = calendar.dateInterval(of: .day, for: dueDate)?.end else { return nil }
         return Date(timeIntervalSinceReferenceDate: nextDay.timeIntervalSinceReferenceDate.nextDown)
@@ -85,7 +85,7 @@ enum PlannerCalendar {
         calendar: Calendar = .current
     ) -> DeadlineStatus {
         if assignment.completedAt != nil { return .completed }
-        guard let dueDate = assignment.dueDate, let deadline = deadline(for: assignment, calendar: calendar) else {
+        guard let dueDate = assignment.dueDate(in: calendar), let deadline = deadline(for: assignment, calendar: calendar) else {
             return .undated
         }
         if now > deadline { return .overdue }

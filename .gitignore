@@ -3,3 +3,4 @@ DerivedData/
 *.xcresult
 xcuserdata/
 *.xcuserstate
+Configuration/SchoolConnections.local.xcconfig

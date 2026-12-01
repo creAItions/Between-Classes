@@ -186,7 +186,7 @@ struct TodayView: View {
         } else if let course = course(for: action.assignment.courseID) {
             context.append(course.name)
         }
-        if let dueDate = action.assignment.dueDate {
+        if let dueDate = action.assignment.dueDate() {
             context.append("Due \(dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
         }
         if context.isEmpty { context.append("No due date") }
@@ -253,7 +253,7 @@ struct TodayView: View {
     }
 
     private func deadlineRow(_ assignment: Assignment) -> some View {
-        let time = assignment.dueDate.map {
+        let time = assignment.dueDate().map {
             assignment.dueHasTime ? $0.formatted(date: .omitted, time: .shortened) : $0.formatted(.dateTime.month(.abbreviated).day())
         } ?? "No due date"
         let course = course(for: assignment.courseID)

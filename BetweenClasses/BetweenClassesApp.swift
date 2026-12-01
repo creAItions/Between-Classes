@@ -14,6 +14,7 @@ private struct PlannerScene: View {
     @AppStorage("appearance") private var appearance = "system"
     @AppStorage("liveFocusActivity") private var liveFocusActivity = true
     @StateObject private var focus = FocusController()
+    @StateObject private var schoolConnections = SchoolConnections()
     @Environment(\.scenePhase) private var scenePhase
     @State private var container: ModelContainer?
     @State private var storageError: String?
@@ -24,6 +25,7 @@ private struct PlannerScene: View {
                 PlannerRootView()
                     .modelContainer(container)
                     .environmentObject(focus)
+                    .environmentObject(schoolConnections)
             } else if let storageError {
                 ContentUnavailableView {
                     Label("Planner couldn’t open", systemImage: "externaldrive.badge.exclamationmark")
@@ -40,6 +42,7 @@ private struct PlannerScene: View {
         .tint(PlannerStyle.accent)
         .preferredColorScheme(PlannerAppearance(rawValue: appearance)?.colorScheme)
         .onOpenURL { url in
+            if GoogleClassroomConnection.handleOpenURL(url) { return }
             if url.scheme == "betweenclasses", url.host == "focus" { focus.showActive() }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in

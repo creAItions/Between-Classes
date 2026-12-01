@@ -79,6 +79,16 @@ struct SettingsView: View {
 
     var body: some View {
         List {
+            Section {
+                NavigationLink {
+                    ConnectionsView()
+                } label: {
+                    Label("Connections", systemImage: "link")
+                }
+                .listRowBackground(PlannerStyle.surface)
+            } footer: {
+                Text("Import classes and work from a connected school account.")
+            }
             Section("Appearance") {
                 ForEach(PlannerAppearance.allCases) { choice in
                     let isSelected = choice.rawValue == appearance

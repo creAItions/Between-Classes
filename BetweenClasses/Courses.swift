@@ -230,7 +230,7 @@ private struct CourseAssignmentsView: View {
 
     private func deadlineLabel(for assignment: Assignment) -> String {
         if assignment.completedAt != nil { return "Done" }
-        guard let day = assignment.dueDate else { return "No due date" }
+        guard let day = assignment.dueDate() else { return "No due date" }
         if assignment.dueHasTime {
             return "Due \(day.formatted(date: .abbreviated, time: .shortened))"
         }

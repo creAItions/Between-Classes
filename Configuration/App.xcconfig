@@ -9,3 +9,7 @@ INFOPLIST_KEY_UILaunchScreen_Generation = YES
 INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
 LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
+
+GOOGLE_CLASSROOM_CLIENT_ID =
+GOOGLE_CLASSROOM_CALLBACK_SCHEME = betweenclasses-google-unconfigured
+#include? "SchoolConnections.local.xcconfig"

@@ -4,9 +4,17 @@ import SwiftUI
 struct AssignmentEditorView: View {
     let assignment: Assignment?
 
+    private struct SourceFields {
+        let title: String
+        let dueDate: Date?
+        let dueHasTime: Bool
+        let sourceURL: String
+    }
+
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Course.name) private var courses: [Course]
+    @State private var original: SourceFields
     @State private var title: String
     @State private var courseID: UUID?
     @State private var hasDueDate: Bool
@@ -24,13 +32,20 @@ struct AssignmentEditorView: View {
         initialCourseID: UUID? = nil
     ) {
         self.assignment = assignment
-        _title = State(initialValue: assignment?.title ?? initialTitle)
+        let original = SourceFields(
+            title: assignment?.title ?? initialTitle,
+            dueDate: assignment?.dueDate(),
+            dueHasTime: assignment?.dueHasTime ?? false,
+            sourceURL: assignment?.sourceURL ?? initialURL
+        )
+        _original = State(initialValue: original)
+        _title = State(initialValue: original.title)
         _courseID = State(initialValue: assignment?.courseID ?? initialCourseID)
-        _hasDueDate = State(initialValue: assignment?.dueDate != nil)
-        _dueDate = State(initialValue: assignment?.dueDate ?? Date.now)
-        _dueHasTime = State(initialValue: assignment?.dueHasTime ?? false)
+        _hasDueDate = State(initialValue: original.dueDate != nil)
+        _dueDate = State(initialValue: original.dueDate ?? Date.now)
+        _dueHasTime = State(initialValue: original.dueHasTime)
         _notes = State(initialValue: assignment?.notes ?? "")
-        _sourceURL = State(initialValue: assignment?.sourceURL ?? initialURL)
+        _sourceURL = State(initialValue: original.sourceURL)
     }
 
     var body: some View {
@@ -117,12 +132,17 @@ struct AssignmentEditorView: View {
         guard !trimmedTitle.isEmpty, linkIsValid else { return }
         let link = webAddress(sourceURL)?.absoluteString ?? ""
         if let assignment {
-            assignment.title = trimmedTitle
+            if title != original.title { assignment.title = trimmedTitle }
             assignment.courseID = courseID
-            assignment.dueDate = hasDueDate ? dueDate : nil
-            assignment.dueHasTime = hasDueDate && dueHasTime
+            let editedDueDate = hasDueDate ? dueDate : nil
+            let editedHasTime = hasDueDate && dueHasTime
+            if editedDueDate != original.dueDate || editedHasTime != original.dueHasTime {
+                assignment.schoolDueDay = nil
+                assignment.dueDate = editedDueDate
+                assignment.dueHasTime = editedHasTime
+            }
             assignment.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-            assignment.sourceURL = link
+            if sourceURL != original.sourceURL { assignment.sourceURL = link }
         } else {
             context.insert(Assignment(
                 title: trimmedTitle,

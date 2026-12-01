@@ -365,6 +365,10 @@ struct AssignmentDetailView: View {
                 .font(.largeTitle.bold())
                 .foregroundStyle(PlannerStyle.ink)
                 .accessibilityAddTraits(.isHeader)
+            if let provider = assignment.schoolProvider {
+                Label("Imported from \(provider.title)", systemImage: "link")
+                    .font(.subheadline)
+            }
             TimelineView(.periodic(from: .now, by: 60)) { timeline in
                 let status = PlannerCalendar.deadlineStatus(for: assignment, now: timeline.date)
                 VStack(alignment: .leading, spacing: 5) {
@@ -374,6 +378,16 @@ struct AssignmentDetailView: View {
                             .foregroundStyle(status == .dueTomorrow ? PlannerStyle.muted : PlannerStyle.urgency)
                     }
                     Label(assignmentDeadlineText(assignment), systemImage: "calendar")
+                    if assignment.schoolProvider != nil, let deadline = PlannerCalendar.deadline(for: assignment),
+                        workSessions.contains(where: { session in
+                            session.endsAt > deadline && session.isPending(
+                                for: assignment, step: steps.first { $0.id == session.stepID }
+                            )
+                        }) {
+                        Label("A work session ends after the deadline.", systemImage: "exclamationmark.circle")
+                            .font(.subheadline)
+                            .foregroundStyle(PlannerStyle.urgency)
+                    }
                 }
             }
             if isSubmitted {
@@ -674,7 +688,7 @@ struct AssignmentDetailView: View {
 }
 
 func assignmentDeadlineText(_ assignment: Assignment) -> String {
-    guard let date = assignment.dueDate else { return "No due date" }
+    guard let date = assignment.dueDate() else { return "No due date" }
     let day = date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
     guard assignment.dueHasTime else { return "Due \(day)" }
     return "Due \(day) at \(date.formatted(date: .omitted, time: .shortened))"

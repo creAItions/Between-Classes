@@ -24,6 +24,7 @@ final class Course {
     var tintKey: String
     var icon: String
     var notes: String
+    var schoolSourceKey: String?
 
     init(
         name: String,
@@ -118,6 +119,9 @@ final class Assignment {
     var completedAt: Date? = nil
     var isPinned: Bool = false
     var pinnedStepID: UUID? = nil
+    var schoolSourceKey: String?
+    var schoolImportSnapshot: Data?
+    var schoolDueDay: Int?
 
     init(
         title: String,
@@ -133,6 +137,16 @@ final class Assignment {
         self.dueHasTime = dueHasTime
         self.notes = notes
         self.sourceURL = sourceURL
+    }
+
+    func dueDate(in calendar: Calendar = .current) -> Date? {
+        if let schoolDueDay { return SchoolDay.date(for: schoolDueDay, in: calendar.timeZone) }
+        return dueDate
+    }
+
+    var schoolProvider: SchoolProvider? {
+        guard let prefix = schoolSourceKey?.split(separator: ".", maxSplits: 1).first else { return nil }
+        return SchoolProvider(rawValue: String(prefix))
     }
 }
 

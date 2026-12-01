@@ -163,7 +163,7 @@ struct ScheduleView: View {
         let assignmentLookup = Dictionary(visibleAssignments.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let stepLookup = Dictionary(steps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let deadlineItems = visibleAssignments.compactMap { assignment -> ScheduleItem? in
-            guard let due = assignment.dueDate, calendar.isDate(due, inSameDayAs: day),
+            guard let due = assignment.dueDate(in: calendar), calendar.isDate(due, inSameDayAs: day),
                 let deadline = PlannerCalendar.deadline(for: assignment, calendar: calendar)
             else { return nil }
             return .deadline(assignment, deadline)
