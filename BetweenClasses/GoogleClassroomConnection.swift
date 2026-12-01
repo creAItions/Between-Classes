@@ -112,10 +112,11 @@ final class GoogleClassroomConnection: SchoolConnectionProvider {
         if error is CancellationError { return .cancelled }
         let sdkError = error as NSError
         if sdkError.domain == kGIDSignInErrorDomain {
-            switch GIDSignInErrorCode(rawValue: sdkError.code) {
-            case .canceled: return .cancelled
-            case .hasNoAuthInKeychain, .refreshTokenExpired: return .signInRequired
-            case .EMM: return .accessDenied
+            switch sdkError.code {
+            case GIDSignInError.canceled.rawValue: return .cancelled
+            case GIDSignInError.hasNoAuthInKeychain.rawValue,
+                GIDSignInError.refreshTokenExpired.rawValue: return .signInRequired
+            case GIDSignInError.EMM.rawValue: return .accessDenied
             default: break
             }
         }
