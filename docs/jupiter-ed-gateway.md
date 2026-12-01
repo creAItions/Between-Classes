@@ -22,7 +22,7 @@ Register `betweenclasses://jupiter-oauth` as the exact redirect URI. The app ope
 
 The authorization server must verify the registered client and exact redirect URI, preserve `state` through the login, and require the original PKCE verifier when exchanging the short-lived, single-use code. The app passes `grant_type=authorization_code`, `client_id`, `code`, `redirect_uri`, and `code_verifier` to the token endpoint as a form-encoded POST. The token endpoint responds with JSON containing `access_token`, `token_type` set to `Bearer`, and `expires_in` as an integer in seconds. The app accepts lifetimes of 1–86,400 seconds. Use short lifetimes for school data.
 
-The gateway maps its verified sign-in subject to the school’s student record and checks that scope and enrollment are still valid on each API request. A course parameter identifies which course to look up. It grants no access without the student’s verified enrollment and the school’s publication rules.
+The gateway validates the token’s issuer, audience, signature or opaque-token validity, expiration, and scope. It maps the verified sign-in subject to the school’s student record and checks enrollment on each API request. A course parameter identifies which course to look up. It grants no access without the student’s verified enrollment and the school’s publication rules.
 
 The app stores the bearer and its expiration in device-only Keychain storage available while the phone is unlocked. When the credential expires or the gateway returns `401`, the student reconnects. Disconnecting removes the credential from the app. The school controls its browser sign-in session and token revocation. The app rejects redirects for token and API requests.
 
@@ -55,7 +55,7 @@ Return `200` with JSON and `Cache-Control: no-store` for successful requests. Re
 
 Use a stable, opaque account ID that is globally unique across school deployments. It can include an opaque school namespace, but must not expose the student’s SIS ID. Course IDs must be stable within the school gateway. Assignment IDs must remain stable when titles or due dates change, and be unique across assignments in a course. `displayName`, `section`, `deadline`, and `sourceURL` can be omitted or null. Use `day` with a Gregorian `YYYY-MM-DD` when the source has no time. Use `instant` only when the source provides a time with an offset or `Z`. If supplying `sourceURL`, return a school-approved HTTPS link that a student can open through normal sign-in. Leave credentials or private tokens out of links.
 
-Each response is a bounded snapshot of the current school scope. The app accepts up to 512 courses, 2,000 assignments per course, and 2 MB per response. Use an empty array for an authorized course with no published assignments. Keep grades, rosters, feedback, submission files, and unpublished data out of these responses. The app’s study steps and planned work stay in the planner.
+Each response is a bounded snapshot of the current school scope. The app accepts up to 512 courses, 2,000 assignments per course, and 2 MB per response. Use an empty array for an authorized course with no published assignments. Keep grades, rosters, feedback, submission files, and unpublished data out of these responses. The app retains previously imported assignments on the phone for offline planning, so the school’s approval should cover that on-device copy.
 
 ## Prepare and verify school data
 
