@@ -108,7 +108,7 @@ struct TodayView: View {
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 14))
         return layout {
             Text(date, format: .dateTime.weekday(.wide))
-                .font(.system(.largeTitle, design: .serif))
+                .plannerHeading(.largeTitle, originalDesign: .serif)
                 .accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(date, format: .dateTime.month(.abbreviated).day())
@@ -138,10 +138,10 @@ struct TodayView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(action.step?.title ?? action.assignment.title)
-                                .font(.headline)
+                                .plannerFont(.headline)
                                 .foregroundStyle(PlannerStyle.ink)
                             Text(actionContext(action))
-                                .font(.subheadline)
+                                .plannerFont(.subheadline)
                                 .foregroundStyle(PlannerStyle.muted)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -169,13 +169,13 @@ struct TodayView: View {
         Button(missed ? "Start now" : "Start", systemImage: "play.fill") {
             focus.open(assignment: action.assignment, step: action.step, session: action.session)
         }
-        .font(.subheadline.weight(.semibold))
+        .plannerFont(.subheadline, weight: .semibold)
         .buttonStyle(.borderedProminent)
         .foregroundStyle(PlannerStyle.accentText)
         .accessibilityHint("Opens the focus options")
 
         Button(action.session == nil ? "Plan a time" : "Move") { planning = action }
-            .font(.subheadline.weight(.semibold))
+            .plannerFont(.subheadline, weight: .semibold)
             .buttonStyle(.borderless)
     }
 
@@ -211,11 +211,11 @@ struct TodayView: View {
                             CourseMark(tintKey: course.tintKey, icon: occurrence.meeting.iconOverride ?? course.icon)
                         }
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(course?.name ?? occurrence.meeting.name).font(.headline)
+                            Text(course?.name ?? occurrence.meeting.name).plannerFont(.headline)
                             Text([course?.section ?? "", occurrence.meeting.name, occurrence.location]
                                 .filter { !$0.isEmpty }
                                 .joined(separator: " · "))
-                                .font(.subheadline)
+                                .plannerFont(.subheadline)
                                 .foregroundStyle(PlannerStyle.muted)
                         }
                         Spacer(minLength: 6)
@@ -240,7 +240,7 @@ struct TodayView: View {
                         }
                         .navigationTitle(title)
                     }
-                    .font(.subheadline)
+                    .plannerFont(.subheadline)
                 }
             }
             ForEach(Array(assignments.prefix(3)), id: \.id) { assignment in
@@ -266,9 +266,9 @@ struct TodayView: View {
                         CourseMark(tintKey: course.tintKey, icon: course.icon)
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(assignment.title).font(.headline)
+                        Text(assignment.title).plannerFont(.headline)
                         if let course {
-                            Text(course.name).font(.subheadline).foregroundStyle(PlannerStyle.muted)
+                            Text(course.name).plannerFont(.subheadline).foregroundStyle(PlannerStyle.muted)
                         }
                     }
                     Spacer(minLength: 6)
@@ -282,7 +282,7 @@ struct TodayView: View {
 
     private var emptyDay: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Plan your day").font(.title2.weight(.semibold))
+            Text("Plan your day").plannerHeading(.title2, weight: .semibold)
             Text("Add an assignment or set up a course to see your school day here.")
                 .foregroundStyle(PlannerStyle.muted)
             Button("Add an assignment", systemImage: "plus") { showingAdd = true }
@@ -304,7 +304,7 @@ struct TodayView: View {
     }
 
     private func sectionHeading(_ text: String) -> some View {
-        Text(text).font(.headline).accessibilityAddTraits(.isHeader)
+        Text(text).plannerFont(.headline).accessibilityAddTraits(.isHeader)
     }
 
     private func weeklyProgress(at now: Date) -> some View {
@@ -319,7 +319,7 @@ struct TodayView: View {
             sectionHeading("This week")
             ProgressView(value: Double(min(days, weeklyGoalDays)), total: Double(weeklyGoalDays)) {
                 Text("\(days) of \(weeklyGoalDays) study days")
-                    .font(.subheadline)
+                    .plannerFont(.subheadline)
             }
         }
     }

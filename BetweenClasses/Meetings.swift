@@ -80,10 +80,10 @@ struct MeetingSeriesEditor: View {
                 DatePicker("Starts", selection: $startsAt, displayedComponents: .hourAndMinute)
                 DatePicker("Ends", selection: $endsAt, displayedComponents: .hourAndMinute)
                 if meetingMinute(endsAt) < meetingMinute(startsAt) {
-                    Text("Ends the next day").font(.footnote).foregroundStyle(.secondary)
+                    Text("Ends the next day").plannerFont(.footnote).foregroundStyle(.secondary)
                 }
                 if meetingMinute(endsAt) == meetingMinute(startsAt) {
-                    Text("Choose two different times").font(.footnote).foregroundStyle(.secondary)
+                    Text("Choose two different times").plannerFont(.footnote).foregroundStyle(.secondary)
                 }
                 Picker("Repeats", selection: $intervalWeeks) {
                     Text("Every week").tag(1)
@@ -342,7 +342,7 @@ private struct MeetingOccurrenceEditor: View {
             DatePicker("Starts", selection: $start)
             DatePicker("Ends", selection: $end)
             if end <= start {
-                Text("Choose an end time after the start").font(.footnote).foregroundStyle(.secondary)
+                Text("Choose an end time after the start").plannerFont(.footnote).foregroundStyle(.secondary)
             }
             TextField("Location (optional)", text: $location)
         }

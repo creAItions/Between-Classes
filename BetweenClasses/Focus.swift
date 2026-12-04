@@ -177,6 +177,7 @@ struct FocusView: View {
     @State private var untimed = false
     @State private var showingEndConfirmation = false
     @State private var saveError: String?
+    @ScaledMetric(relativeTo: .largeTitle) private var countdownSize: CGFloat = 66
 
     var body: some View {
         NavigationStack {
@@ -247,7 +248,7 @@ struct FocusView: View {
     private func header(_ target: FocusTarget) -> some View {
         VStack(spacing: 6) {
             Text(target.title)
-                .font(.system(.largeTitle, design: .serif))
+                .plannerHeading(.largeTitle, originalDesign: .serif)
                 .accessibilityAddTraits(.isHeader)
             if target.stepID != nil {
                 Text(target.assignmentTitle).foregroundStyle(PlannerStyle.muted)
@@ -282,7 +283,7 @@ struct FocusView: View {
             Text(ended ? (run.phase == .breakTime ? "Break finished" : "Time’s up") : label)
                 .foregroundStyle(PlannerStyle.muted)
             Text(clock(seconds))
-                .font(.system(size: 66, weight: .regular, design: .monospaced))
+                .font(.system(size: countdownSize, weight: .regular, design: .monospaced))
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
                 .accessibilityLabel("\(seconds / 60) minutes, \(seconds % 60) seconds")

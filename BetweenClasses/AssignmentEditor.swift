@@ -69,7 +69,7 @@ struct AssignmentEditorView: View {
                         .autocorrectionDisabled()
                     if !linkIsValid {
                         Text("Use a web address such as https://example.com.")
-                            .font(.footnote)
+                            .plannerFont(.footnote)
                             .foregroundStyle(PlannerStyle.urgency)
                     }
                 }

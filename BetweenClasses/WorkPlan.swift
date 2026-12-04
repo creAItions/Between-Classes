@@ -36,13 +36,13 @@ struct WorkPlanSheet: View {
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(step?.title ?? assignment.title)
-                            .font(.headline)
+                            .plannerFont(.headline)
                         if step != nil {
                             Text(assignment.title)
-                                .font(.subheadline)
+                                .plannerFont(.subheadline)
                         }
                         Text(assignmentDeadlineText(assignment))
-                            .font(.footnote)
+                            .plannerFont(.footnote)
                     }
                     .foregroundStyle(PlannerStyle.ink)
                     .padding(.vertical, 5)

@@ -76,7 +76,7 @@ struct CoursesView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(course.name)
                     if !course.section.isEmpty {
-                        Text(course.section).font(.subheadline).foregroundStyle(.secondary)
+                        Text(course.section).plannerFont(.subheadline).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -111,10 +111,10 @@ struct CourseDetailView: View {
                     CourseMark(tintKey: course.tintKey, icon: course.icon, size: 24)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(course.name).font(.headline)
+                        Text(course.name).plannerFont(.headline)
                         if !course.section.isEmpty { Text(course.section).foregroundStyle(.secondary) }
                         if let term = terms.first(where: { $0.id == course.termID }) {
-                            Text(term.name).font(.subheadline).foregroundStyle(.secondary)
+                            Text(term.name).plannerFont(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -145,7 +145,7 @@ struct CourseDetailView: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(meeting.name)
                                 Text(meetingTimeLabel(meeting))
-                                    .font(.subheadline)
+                                    .plannerFont(.subheadline)
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -212,7 +212,7 @@ private struct CourseAssignmentsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(assignment.title)
                     Text(deadlineLabel(for: assignment))
-                        .font(.subheadline)
+                        .plannerFont(.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }

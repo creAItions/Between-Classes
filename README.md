@@ -9,6 +9,12 @@ Between Classes is an iPhone planner for high school and college students. It pu
 
 The app uses SwiftUI and on-device SwiftData. It has System, Light, and Dark appearance, an optional focus timer, and a way to recover missed work sessions. These features help students get started and return after an interruption.
 
+## Customize the planner
+
+Open **Today → Settings → Appearance → Typeface** to preview and choose a planner typeface. The list includes system styles, Atkinson Hyperlegible Next, Spectral, and classic serif and sans-serif options. Display faces such as Didot and Playfair Display are used for headings. [Font credits and licenses](docs/font-licenses.md)
+
+Open a course and choose **Edit → Course color** to pick one of 18 presets or save a custom color with the color wheel. Saved colors are available across courses on the device. The planner adapts course markers to Light, Dark, and increased contrast while keeping the original custom color available in the picker.
+
 ## Run on an iPhone simulator
 
 Open `BetweenClasses.xcodeproj` in Xcode 16 or later, select the **BetweenClasses** scheme and an iPhone simulator, then choose **Run**. The app targets iOS 17 and later. For a physical iPhone, choose your signing team for both the app and its Live Activity extension.

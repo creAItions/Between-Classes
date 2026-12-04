@@ -38,7 +38,7 @@ struct ScheduleView: View {
                     Section {
                         if items.isEmpty {
                             Text("Nothing scheduled")
-                                .font(.subheadline)
+                                .plannerFont(.subheadline)
                                 .foregroundStyle(PlannerStyle.muted)
                                 .listRowBackground(PlannerStyle.background)
                         }
@@ -48,7 +48,7 @@ struct ScheduleView: View {
                         }
                     } header: {
                         Text(day, format: .dateTime.weekday(.wide).month(.abbreviated).day())
-                            .font(.subheadline.weight(.semibold))
+                            .plannerFont(.subheadline, weight: .semibold)
                             .foregroundStyle(PlannerStyle.ink)
                             .textCase(nil)
                     }
@@ -87,7 +87,7 @@ struct ScheduleView: View {
                 .accessibilityLabel("Previous week")
 
                 Text(selectedDay, format: .dateTime.month(.wide).year())
-                    .font(.system(.title3, design: .serif).weight(.semibold))
+                    .plannerHeading(.title3, weight: .semibold, originalDesign: .serif)
                     .accessibilityAddTraits(.isHeader)
 
                 Button { moveWeek(by: 1) } label: {
@@ -97,7 +97,7 @@ struct ScheduleView: View {
 
                 Spacer(minLength: 4)
                 Button("Today") { selectedDay = .now }
-                    .font(.subheadline.weight(.semibold))
+                    .plannerFont(.subheadline, weight: .semibold)
                     .frame(minHeight: 44)
             }
 
@@ -277,9 +277,9 @@ private struct ScheduleRow: View {
             CourseMark(tintKey: tintKey ?? "slate", icon: icon)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(PlannerStyle.ink)
+                Text(title).plannerFont(.body, weight: .semibold).foregroundStyle(PlannerStyle.ink)
                 if !detail.isEmpty {
-                    Text(detail).font(.footnote).foregroundStyle(PlannerStyle.muted)
+                    Text(detail).plannerFont(.footnote).foregroundStyle(PlannerStyle.muted)
                 }
             }
         }
@@ -305,7 +305,7 @@ private struct StudySessionView: View {
     var body: some View {
         List {
             Section {
-                if let step { Text(step.title).font(.headline) }
+                if let step { Text(step.title).plannerFont(.headline) }
                 NavigationLink { AssignmentDetailView(assignment: assignment) } label: { Text(assignment.title) }
                 LabeledContent("Planned start", value: session.scheduledAt.formatted(date: .abbreviated, time: .shortened))
                 LabeledContent("Duration", value: "\(session.durationMinutes) min")

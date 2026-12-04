@@ -155,7 +155,7 @@ private struct AssignmentListRow: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(assignment.title)
-                    .font(.headline)
+                    .plannerFont(.headline)
                     .foregroundStyle(PlannerStyle.ink)
                 if assignment.isPinned {
                     Image(systemName: "pin.fill")
@@ -171,7 +171,7 @@ private struct AssignmentListRow: View {
                         .accessibilityHidden(true)
                     Text(course.name)
                 }
-                .font(.subheadline)
+                .plannerFont(.subheadline)
                 .foregroundStyle(PlannerStyle.muted)
             }
 
@@ -179,7 +179,7 @@ private struct AssignmentListRow: View {
                 HStack(spacing: 10) { metadata }
                 VStack(alignment: .leading, spacing: 5) { metadata }
             }
-            .font(.footnote)
+            .plannerFont(.footnote)
             .foregroundStyle(PlannerStyle.muted)
         }
         .padding(.vertical, 6)
@@ -357,12 +357,12 @@ struct AssignmentDetailView: View {
                     CourseMark(tintKey: course.tintKey, icon: course.icon)
                         .accessibilityHidden(true)
                     Text(course.name)
-                        .font(.subheadline)
+                        .plannerFont(.subheadline)
                         .foregroundStyle(PlannerStyle.muted)
                 }
             }
             Text(assignment.title)
-                .font(.largeTitle.bold())
+                .plannerHeading(.largeTitle, weight: .bold)
                 .foregroundStyle(PlannerStyle.ink)
                 .accessibilityAddTraits(.isHeader)
             TimelineView(.periodic(from: .now, by: 60)) { timeline in
@@ -370,7 +370,7 @@ struct AssignmentDetailView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     if status == .overdue || status == .dueToday || status == .dueTomorrow {
                         Text(status.rawValue)
-                            .font(.subheadline.weight(.medium))
+                            .plannerFont(.subheadline, weight: .medium)
                             .foregroundStyle(status == .dueTomorrow ? PlannerStyle.muted : PlannerStyle.urgency)
                     }
                     Label(assignmentDeadlineText(assignment), systemImage: "calendar")
@@ -391,7 +391,7 @@ struct AssignmentDetailView: View {
         VStack(alignment: .leading, spacing: 10) {
             if !assignment.notes.isEmpty {
                 Text("Notes")
-                    .font(.headline)
+                    .plannerFont(.headline)
                     .accessibilityAddTraits(.isHeader)
                 Text(assignment.notes)
                     .textSelection(.enabled)
@@ -410,19 +410,19 @@ struct AssignmentDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Steps")
-                    .font(.title3.bold())
+                    .plannerFont(.title3, weight: .bold)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if !steps.isEmpty {
                     Text("\(steps.filter { $0.completedAt != nil }.count) of \(steps.count) done")
-                        .font(.subheadline)
+                        .plannerFont(.subheadline)
                         .foregroundStyle(PlannerStyle.muted)
                 }
             }
 
             if steps.isEmpty {
                 Text("Break the assignment into smaller steps if it helps.")
-                    .font(.subheadline)
+                    .plannerFont(.subheadline)
                     .foregroundStyle(PlannerStyle.muted)
             }
             ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
@@ -454,18 +454,18 @@ struct AssignmentDetailView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(step.title)
-                    .font(.body.weight(.medium))
                     .strikethrough(step.completedAt != nil)
+                    .plannerFont(.body, weight: .medium)
                     .foregroundStyle(PlannerStyle.ink)
                 Text("\(step.estimatedMinutes) min")
-                    .font(.footnote)
+                    .plannerFont(.footnote)
                     .foregroundStyle(PlannerStyle.muted)
                 if let session, step.completedAt == nil, !isSubmitted {
                     Button {
                         modal = .plan(step, session)
                     } label: {
                         Text("Planned \(session.scheduledAt.formatted(.dateTime.weekday(.abbreviated).hour().minute()))")
-                            .font(.footnote)
+                            .plannerFont(.footnote)
                             .frame(minHeight: 44, alignment: .leading)
                     }
                     .buttonStyle(.plain)
@@ -473,7 +473,7 @@ struct AssignmentDetailView: View {
                 }
                 if assignment.pinnedStepID == step.id && assignment.isPinned {
                     Label("Pinned to Today", systemImage: "pin.fill")
-                        .font(.footnote)
+                        .plannerFont(.footnote)
                         .foregroundStyle(PlannerStyle.accent)
                 }
             }
@@ -532,7 +532,7 @@ struct AssignmentDetailView: View {
                         "Planned \(session.scheduledAt.formatted(.dateTime.weekday(.abbreviated).hour().minute()))",
                         systemImage: "calendar"
                     )
-                    .font(.subheadline)
+                    .plannerFont(.subheadline)
                     .foregroundStyle(PlannerStyle.muted)
                 }
                 ViewThatFits(in: .horizontal) {

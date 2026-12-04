@@ -11,6 +11,25 @@
 			fileRef = C10000000000000000000002 /* BetweenClassesWidgets.appex */;
 			settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); };
 		};
+		D11000000000000000000001 /* AtkinsonHyperlegibleNext-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000001 /* AtkinsonHyperlegibleNext-Regular.ttf */; };
+		D11000000000000000000002 /* AtkinsonHyperlegibleNext-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000002 /* AtkinsonHyperlegibleNext-SemiBold.ttf */; };
+		D11000000000000000000003 /* AtkinsonHyperlegibleNext-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000003 /* AtkinsonHyperlegibleNext-Bold.ttf */; };
+		D11000000000000000000004 /* Spectral-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000004 /* Spectral-Regular.ttf */; };
+		D11000000000000000000005 /* Spectral-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000005 /* Spectral-SemiBold.ttf */; };
+		D11000000000000000000006 /* Spectral-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000006 /* Spectral-Bold.ttf */; };
+		D11000000000000000000007 /* EBGaramond-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000007 /* EBGaramond-Regular.ttf */; };
+		D11000000000000000000008 /* EBGaramond-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000008 /* EBGaramond-SemiBold.ttf */; };
+		D11000000000000000000009 /* EBGaramond-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000009 /* EBGaramond-Bold.ttf */; };
+		D11000000000000000000010 /* LibreCaslonText-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000010 /* LibreCaslonText-Regular.ttf */; };
+		D11000000000000000000011 /* LibreCaslonText-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000011 /* LibreCaslonText-SemiBold.ttf */; };
+		D11000000000000000000012 /* LibreCaslonText-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000012 /* LibreCaslonText-Bold.ttf */; };
+		D11000000000000000000013 /* PlayfairDisplay-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000013 /* PlayfairDisplay-Regular.ttf */; };
+		D11000000000000000000014 /* PlayfairDisplay-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000014 /* PlayfairDisplay-Bold.ttf */; };
+		D11000000000000000000015 /* OFL-AtkinsonHyperlegibleNext.txt in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000015 /* OFL-AtkinsonHyperlegibleNext.txt */; };
+		D11000000000000000000016 /* OFL-Spectral.txt in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000016 /* OFL-Spectral.txt */; };
+		D11000000000000000000017 /* OFL-EBGaramond.txt in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000017 /* OFL-EBGaramond.txt */; };
+		D11000000000000000000018 /* OFL-LibreCaslonText.txt in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000018 /* OFL-LibreCaslonText.txt */; };
+		D11000000000000000000019 /* OFL-PlayfairDisplay.txt in Resources */ = {isa = PBXBuildFile; fileRef = C11000000000000000000019 /* OFL-PlayfairDisplay.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -52,6 +71,25 @@
 		C10000000000000000000007 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
 		C10000000000000000000008 /* Widgets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Widgets.xcconfig; sourceTree = "<group>"; };
 		C10000000000000000000009 /* Tests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Tests.xcconfig; sourceTree = "<group>"; };
+		C11000000000000000000001 /* AtkinsonHyperlegibleNext-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AtkinsonHyperlegibleNext-Regular.ttf"; sourceTree = "<group>"; };
+		C11000000000000000000002 /* AtkinsonHyperlegibleNext-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AtkinsonHyperlegibleNext-SemiBold.ttf"; sourceTree = "<group>"; };
+		C11000000000000000000003 /* AtkinsonHyperlegibleNext-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AtkinsonHyperlegibleNext-Bold.ttf"; sourceTree = "<group>"; };
+		C11000000000000000000004 /* Spectral-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Spectral-Regular.ttf"; sourceTree = "<group>"; };
+		C11000000000000000000005 /* Spectral-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Spectral-SemiBold.ttf"; sourceTree = "<group>"; };
+		C11000000000000000000006 /* Spectral-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Spectral-Bold.ttf"; sourceTree = "<group>"; };
+		C11000000000000000000007 /* EBGaramond-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "EBGaramond-Regular.ttf"; sourceTree = "<group>"; };
+		C11000000000000000000008 /* EBGaramond-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "EBGaramond-SemiBold.ttf"; sourceTree = "<group>"; };
+		C11000000000000000000009 /* EBGaramond-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "EBGaramond-Bold.ttf"; sourceTree = "<group>"; };
+		C11000000000000000000010 /* LibreCaslonText-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LibreCaslonText-Regular.ttf"; sourceTree = "<group>"; };
+		C11000000000000000000011 /* LibreCaslonText-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LibreCaslonText-SemiBold.ttf"; sourceTree = "<group>"; };
+		C11000000000000000000012 /* LibreCaslonText-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LibreCaslonText-Bold.ttf"; sourceTree = "<group>"; };
+		C11000000000000000000013 /* PlayfairDisplay-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "PlayfairDisplay-Regular.ttf"; sourceTree = "<group>"; };
+		C11000000000000000000014 /* PlayfairDisplay-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "PlayfairDisplay-Bold.ttf"; sourceTree = "<group>"; };
+		C11000000000000000000015 /* OFL-AtkinsonHyperlegibleNext.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-AtkinsonHyperlegibleNext.txt"; sourceTree = "<group>"; };
+		C11000000000000000000016 /* OFL-Spectral.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-Spectral.txt"; sourceTree = "<group>"; };
+		C11000000000000000000017 /* OFL-EBGaramond.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-EBGaramond.txt"; sourceTree = "<group>"; };
+		C11000000000000000000018 /* OFL-LibreCaslonText.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-LibreCaslonText.txt"; sourceTree = "<group>"; };
+		C11000000000000000000019 /* OFL-PlayfairDisplay.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-PlayfairDisplay.txt"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -76,6 +114,7 @@
 				B10000000000000000000003 /* BetweenClassesTests */,
 				B10000000000000000000004 /* Shared */,
 				A10000000000000000000004 /* Configuration */,
+				A10000000000000000000005 /* Planner Fonts */,
 				A10000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -101,6 +140,33 @@
 				C10000000000000000000009 /* Tests.xcconfig */,
 			);
 			path = Configuration;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000005 /* Planner Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				C11000000000000000000001 /* AtkinsonHyperlegibleNext-Regular.ttf */,
+				C11000000000000000000002 /* AtkinsonHyperlegibleNext-SemiBold.ttf */,
+				C11000000000000000000003 /* AtkinsonHyperlegibleNext-Bold.ttf */,
+				C11000000000000000000004 /* Spectral-Regular.ttf */,
+				C11000000000000000000005 /* Spectral-SemiBold.ttf */,
+				C11000000000000000000006 /* Spectral-Bold.ttf */,
+				C11000000000000000000007 /* EBGaramond-Regular.ttf */,
+				C11000000000000000000008 /* EBGaramond-SemiBold.ttf */,
+				C11000000000000000000009 /* EBGaramond-Bold.ttf */,
+				C11000000000000000000010 /* LibreCaslonText-Regular.ttf */,
+				C11000000000000000000011 /* LibreCaslonText-SemiBold.ttf */,
+				C11000000000000000000012 /* LibreCaslonText-Bold.ttf */,
+				C11000000000000000000013 /* PlayfairDisplay-Regular.ttf */,
+				C11000000000000000000014 /* PlayfairDisplay-Bold.ttf */,
+				C11000000000000000000015 /* OFL-AtkinsonHyperlegibleNext.txt */,
+				C11000000000000000000016 /* OFL-Spectral.txt */,
+				C11000000000000000000017 /* OFL-EBGaramond.txt */,
+				C11000000000000000000018 /* OFL-LibreCaslonText.txt */,
+				C11000000000000000000019 /* OFL-PlayfairDisplay.txt */,
+			);
+			name = "Planner Fonts";
+			path = "Resources/PlannerFonts";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -198,7 +264,32 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		E20000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		E20000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D11000000000000000000001 /* AtkinsonHyperlegibleNext-Regular.ttf in Resources */,
+				D11000000000000000000002 /* AtkinsonHyperlegibleNext-SemiBold.ttf in Resources */,
+				D11000000000000000000003 /* AtkinsonHyperlegibleNext-Bold.ttf in Resources */,
+				D11000000000000000000004 /* Spectral-Regular.ttf in Resources */,
+				D11000000000000000000005 /* Spectral-SemiBold.ttf in Resources */,
+				D11000000000000000000006 /* Spectral-Bold.ttf in Resources */,
+				D11000000000000000000007 /* EBGaramond-Regular.ttf in Resources */,
+				D11000000000000000000008 /* EBGaramond-SemiBold.ttf in Resources */,
+				D11000000000000000000009 /* EBGaramond-Bold.ttf in Resources */,
+				D11000000000000000000010 /* LibreCaslonText-Regular.ttf in Resources */,
+				D11000000000000000000011 /* LibreCaslonText-SemiBold.ttf in Resources */,
+				D11000000000000000000012 /* LibreCaslonText-Bold.ttf in Resources */,
+				D11000000000000000000013 /* PlayfairDisplay-Regular.ttf in Resources */,
+				D11000000000000000000014 /* PlayfairDisplay-Bold.ttf in Resources */,
+				D11000000000000000000015 /* OFL-AtkinsonHyperlegibleNext.txt in Resources */,
+				D11000000000000000000016 /* OFL-Spectral.txt in Resources */,
+				D11000000000000000000017 /* OFL-EBGaramond.txt in Resources */,
+				D11000000000000000000018 /* OFL-LibreCaslonText.txt in Resources */,
+				D11000000000000000000019 /* OFL-PlayfairDisplay.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E21000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		E22000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */

@@ -13,6 +13,7 @@ struct BetweenClassesApp: App {
 private struct PlannerScene: View {
     @AppStorage("appearance") private var appearance = "system"
     @AppStorage("liveFocusActivity") private var liveFocusActivity = true
+    @AppStorage(PlannerTypeface.storageKey) private var typeface = PlannerTypeface.original.rawValue
     @StateObject private var focus = FocusController()
     @Environment(\.scenePhase) private var scenePhase
     @State private var container: ModelContainer?
@@ -38,6 +39,7 @@ private struct PlannerScene: View {
             }
         }
         .tint(PlannerStyle.accent)
+        .environment(\.plannerTypeface, PlannerTypeface(storedValue: typeface))
         .preferredColorScheme(PlannerAppearance(rawValue: appearance)?.colorScheme)
         .onOpenURL { url in
             if url.scheme == "betweenclasses", url.host == "focus" { focus.showActive() }
@@ -72,23 +74,28 @@ private struct PlannerRootView: View {
     var body: some View {
         TabView(selection: $tab) {
             NavigationStack { TodayView(onOpenCourses: { tab = .courses }) }
+                .plannerFont()
                 .tabItem { Label("Today", systemImage: "sun.max") }
                 .tag(Tab.today)
 
             NavigationStack { ScheduleView() }
+                .plannerFont()
                 .tabItem { Label("Schedule", systemImage: "calendar") }
                 .tag(Tab.schedule)
 
             NavigationStack { AssignmentsView() }
+                .plannerFont()
                 .tabItem { Label("Assignments", systemImage: "checklist") }
                 .tag(Tab.assignments)
 
             NavigationStack { CoursesView() }
+                .plannerFont()
                 .tabItem { Label("Courses", systemImage: "books.vertical") }
                 .tag(Tab.courses)
         }
         .fullScreenCover(isPresented: $focus.isPresented) {
             FocusView()
+                .plannerFont()
                 .environmentObject(focus)
         }
     }

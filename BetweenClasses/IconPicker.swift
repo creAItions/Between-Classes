@@ -25,62 +25,56 @@ struct CourseMark: View {
 struct CourseAppearanceFields: View {
     @Binding var tintKey: String
     @Binding var icon: String
-    @State private var isChoosingIcon = false
+    @AppStorage(CourseColorLibrary.storageKey) private var savedColors = Data()
+    @State private var picker: PresentedPicker?
+
+    private enum PresentedPicker: String, Identifiable {
+        case color, icon
+
+        var id: Self { self }
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Course color")
-                .font(.headline)
-                .foregroundStyle(PlannerStyle.ink)
-
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 72))], spacing: 8) {
-                ForEach(PlannerStyle.courseColors) { color in
-                    let isSelected = tintKey == color.id
-                    Button {
-                        tintKey = color.id
-                    } label: {
-                        VStack(spacing: 5) {
-                            Circle()
-                                .fill(color.tint)
-                                .frame(width: 24, height: 24)
-                                .overlay {
-                                    if isSelected {
-                                        Circle()
-                                            .strokeBorder(PlannerStyle.ink, lineWidth: 2)
-                                            .padding(-4)
-                                    }
-                                }
-                                .accessibilityHidden(true)
-                            Text(color.name)
-                                .font(.caption)
-                                .foregroundStyle(PlannerStyle.ink)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+        VStack(alignment: .leading, spacing: 4) {
+            let colorName = CourseColorLibrary.name(for: tintKey, saved: savedColors)
+            Button {
+                picker = .color
+            } label: {
+                HStack(spacing: 8) {
+                    Text("Course color")
+                        .plannerFont()
+                        .foregroundStyle(PlannerStyle.ink)
+                    Spacer(minLength: 8)
+                    CourseColorSwatch(tintKey: tintKey, size: 18)
+                    Text(colorName)
+                        .plannerFont()
+                        .foregroundStyle(PlannerStyle.muted)
+                    chevron
                 }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Course color")
+            .accessibilityValue(Text(colorName))
 
             Divider()
 
             Button {
-                isChoosingIcon = true
+                picker = .icon
             } label: {
                 HStack(spacing: 8) {
                     Text("Course icon")
+                        .plannerFont()
                         .foregroundStyle(PlannerStyle.ink)
                     Spacer()
                     if !icon.isEmpty {
                         CourseMark(tintKey: tintKey, icon: icon)
                     }
                     Text(CourseIconLibrary.title(for: icon))
+                        .plannerFont()
                         .foregroundStyle(PlannerStyle.muted)
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(PlannerStyle.muted)
-                        .accessibilityHidden(true)
+                    chevron
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -88,11 +82,21 @@ struct CourseAppearanceFields: View {
             .buttonStyle(.borderless)
         }
         .padding(.vertical, 6)
-        .sheet(isPresented: $isChoosingIcon) {
+        .sheet(item: $picker) { choice in
             NavigationStack {
-                IconPicker(selection: $icon)
+                switch choice {
+                case .color: CourseColorPicker(selection: $tintKey, icon: icon)
+                case .icon: IconPicker(selection: $icon)
+                }
             }
         }
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(PlannerStyle.muted)
+            .accessibilityHidden(true)
     }
 }
 
@@ -139,7 +143,7 @@ struct IconPicker: View {
                 ForEach(visibleGroups) { category in
                     VStack(alignment: .leading, spacing: 9) {
                         Text(category.title)
-                            .font(.headline)
+                            .plannerFont(.headline)
                             .foregroundStyle(PlannerStyle.ink)
                             .accessibilityAddTraits(.isHeader)
 
@@ -174,7 +178,7 @@ struct IconPicker: View {
                     .font(.title3)
                     .accessibilityHidden(true)
                 Text(entry.title)
-                    .font(.caption)
+                    .plannerFont(.caption)
                     .multilineTextAlignment(.center)
             }
             .padding(.horizontal, 4)

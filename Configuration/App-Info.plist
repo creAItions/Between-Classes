@@ -17,5 +17,22 @@
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>AtkinsonHyperlegibleNext-Regular.ttf</string>
+		<string>AtkinsonHyperlegibleNext-SemiBold.ttf</string>
+		<string>AtkinsonHyperlegibleNext-Bold.ttf</string>
+		<string>Spectral-Regular.ttf</string>
+		<string>Spectral-SemiBold.ttf</string>
+		<string>Spectral-Bold.ttf</string>
+		<string>EBGaramond-Regular.ttf</string>
+		<string>EBGaramond-SemiBold.ttf</string>
+		<string>EBGaramond-Bold.ttf</string>
+		<string>LibreCaslonText-Regular.ttf</string>
+		<string>LibreCaslonText-SemiBold.ttf</string>
+		<string>LibreCaslonText-Bold.ttf</string>
+		<string>PlayfairDisplay-Regular.ttf</string>
+		<string>PlayfairDisplay-Bold.ttf</string>
+	</array>
 </dict>
 </plist>
