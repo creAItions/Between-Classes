@@ -1,0 +1,72 @@
+name: Package iPhone IPA
+
+on:
+  push:
+    branches: [appearance-customization-ipa]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archive the iPhone app
+        run: |
+          xcodebuild -version
+          security find-identity -v -p codesigning | tail -n 1
+          xcodebuild -project BetweenClasses.xcodeproj -scheme BetweenClasses \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/BetweenClasses.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
+      - name: Verify and package the device build
+        shell: bash
+        run: |
+          app="$RUNNER_TEMP/BetweenClasses.xcarchive/Products/Applications/BetweenClasses.app"
+          extension="$app/PlugIns/BetweenClassesWidgets.appex"
+          for bundle in "$app" "$extension"; do
+            plist="$bundle/Info.plist"
+            executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
+            platform=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$plist")
+            test "$platform" = iPhoneOS
+            xcrun lipo "$bundle/$executable" -verify_arch arm64
+            xcrun vtool -show-build "$bundle/$executable" | tee "$RUNNER_TEMP/platform.txt"
+            grep -Eq '^[[:space:]]*platform[[:space:]]+IOS[[:space:]]*$' "$RUNNER_TEMP/platform.txt"
+          done
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = com.creaitions.betweenclasses
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$extension/Info.plist")" = com.creaitions.betweenclasses.widgets
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSSupportsLiveActivities' "$app/Info.plist")" = true
+
+          python3 - "$app" <<'PYTHON'
+          import pathlib
+          import plistlib
+          import sys
+
+          app = pathlib.Path(sys.argv[1])
+          originals = pathlib.Path("Resources/PlannerFonts")
+          fonts = sorted(originals.glob("*.ttf"))
+          licenses = sorted(originals.glob("OFL-*.txt"))
+          info = plistlib.loads((app / "Info.plist").read_bytes())
+          assert len(fonts) == 14 and len(licenses) == 5
+          assert sorted(info["UIAppFonts"]) == [font.name for font in fonts]
+          for source in fonts + licenses:
+              assert (app / source.name).read_bytes() == source.read_bytes(), source.name
+          print(f"Verified {len(fonts)} registered font faces and {len(licenses)} licenses in the iPhone app")
+          PYTHON
+
+          stage="$RUNNER_TEMP/ipa-staging"
+          ipa="$RUNNER_TEMP/BetweenClasses-appearance-customization-unsigned.ipa"
+          mkdir -p "$stage/Payload"
+          ditto "$app" "$stage/Payload/BetweenClasses.app"
+          (cd "$stage" && /usr/bin/zip -qry "$ipa" Payload)
+          /usr/bin/unzip -t "$ipa"
+      - name: Upload the IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: BetweenClasses-appearance-customization-unsigned-IPA
+          path: ${{ runner.temp }}/BetweenClasses-appearance-customization-unsigned.ipa
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
