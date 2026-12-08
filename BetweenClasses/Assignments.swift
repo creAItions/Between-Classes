@@ -234,12 +234,23 @@ struct AssignmentDetailView: View {
     @Query private var assignments: [Assignment]
     @Query private var allSteps: [AssignmentStep]
     @Query private var allWorkSessions: [WorkSession]
+    @Query private var focusHistory: [FocusSessionRecord]
     @State private var modal: Modal?
     @State private var confirmsDeleteAssignment = false
     @State private var confirmsSubmission = false
     @State private var stepToDelete: AssignmentStep?
     @State private var confirmsDeleteStep = false
     @State private var saveFailed = false
+
+    init(assignment: Assignment) {
+        self.assignment = assignment
+        let assignmentID = Optional(assignment.id)
+        _focusHistory = Query(
+            filter: #Predicate<FocusSessionRecord> { $0.assignmentID == assignmentID },
+            sort: \FocusSessionRecord.endedAt,
+            order: .reverse
+        )
+    }
 
     private var steps: [AssignmentStep] {
         allSteps
@@ -261,6 +272,16 @@ struct AssignmentDetailView: View {
                 heading
                 if !assignment.notes.isEmpty || webAddress(assignment.sourceURL) != nil {
                     notesAndLink
+                }
+                if !isSubmitted, let note = focusHistory.first?.restartNote, !note.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Next time")
+                            .plannerFont(.headline)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(note)
+                            .textSelection(.enabled)
+                    }
+                    .foregroundStyle(PlannerStyle.ink)
                 }
                 stepsSection
                 if !isSubmitted {
@@ -590,6 +611,9 @@ struct AssignmentDetailView: View {
                 session.completedAt == nil {
                 session.completedAt = completedAt
             }
+            if isFocusedStep {
+                _ = try focus.stageHistory(in: context, finishedStep: true, at: completedAt)
+            }
         }), isFocusedStep {
             focus.end()
         }
@@ -619,10 +643,12 @@ struct AssignmentDetailView: View {
 
     private func markSubmitted() {
         let stopFocus = focus.target?.assignmentID == assignment.id
+        let submittedAt = Date.now
         if update({
-            assignment.completedAt = .now
+            assignment.completedAt = submittedAt
             assignment.isPinned = false
             assignment.pinnedStepID = nil
+            if stopFocus { _ = try focus.stageHistory(in: context, at: submittedAt) }
         }), stopFocus {
             focus.end()
         }
@@ -660,9 +686,9 @@ struct AssignmentDetailView: View {
     }
 
     @discardableResult
-    private func update(_ change: () -> Void) -> Bool {
-        change()
+    private func update(_ change: () throws -> Void) -> Bool {
         do {
+            try change()
             try context.save()
             return true
         } catch {

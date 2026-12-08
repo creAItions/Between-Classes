@@ -111,6 +111,7 @@ struct SettingsView: View {
     @AppStorage("appearance") private var appearance = PlannerAppearance.system.rawValue
     @AppStorage("liveFocusActivity") private var liveFocusActivity = true
     @AppStorage("weeklyGoalDays") private var weeklyGoalDays = 0
+    @AppStorage("weeklyGoalMinutes") private var weeklyGoalMinutes = 0
     @AppStorage(PlannerTypeface.storageKey) private var typeface = PlannerTypeface.original.rawValue
 
     var body: some View {
@@ -158,15 +159,22 @@ struct SettingsView: View {
                     .listRowBackground(PlannerStyle.surface)
             }
             Section {
-                Picker("Weekly study goal", selection: $weeklyGoalDays) {
+                Picker("Weekly study days", selection: $weeklyGoalDays) {
                     Text("Off").tag(0)
                     ForEach(1...7, id: \.self) { days in
                         Text(days == 1 ? "1 day" : "\(days) days").tag(days)
                     }
                 }
                 .listRowBackground(PlannerStyle.surface)
+                Picker("Weekly focus time", selection: $weeklyGoalMinutes) {
+                    Text("Off").tag(0)
+                    ForEach([15, 30, 60, 90, 120, 180, 300, 450, 600], id: \.self) { minutes in
+                        Text(focusDurationLabel(minutes * 60)).tag(minutes)
+                    }
+                }
+                .listRowBackground(PlannerStyle.surface)
             } footer: {
-                Text("A day counts when you finish an assignment, a step, or a planned session.")
+                Text("A study day counts when you log focus time or finish an assignment, step, or planned session. Only logged time counts toward the time goal.")
             }
         }
         .scrollContentBackground(.hidden)

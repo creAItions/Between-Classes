@@ -52,10 +52,12 @@ private struct PlannerScene: View {
 
     private func openPlanner() {
         do {
-            container = try ModelContainer(
+            let planner = try ModelContainer(
                 for: SchoolTerm.self, Course.self, ClassMeeting.self, MeetingException.self,
-                Assignment.self, AssignmentStep.self, WorkSession.self
+                Assignment.self, AssignmentStep.self, WorkSession.self, FocusSessionRecord.self
             )
+            focus.discardAlreadyLoggedRun(in: planner.mainContext)
+            container = planner
             storageError = nil
         } catch {
             storageError = error.localizedDescription

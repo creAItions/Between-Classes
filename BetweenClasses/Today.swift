@@ -6,7 +6,6 @@ struct TodayView: View {
 
     @EnvironmentObject private var focus: FocusController
     @Environment(\.dynamicTypeSize) private var typeSize
-    @AppStorage("weeklyGoalDays") private var weeklyGoalDays = 0
     @Query private var assignments: [Assignment]
     @Query private var steps: [AssignmentStep]
     @Query private var sessions: [WorkSession]
@@ -65,7 +64,7 @@ struct TodayView: View {
                             .foregroundStyle(PlannerStyle.muted)
                     }
 
-                    if weeklyGoalDays > 0 { weeklyProgress(at: timeline.date) }
+                    FocusWeekRecap(now: timeline.date, completedDates: completedDates, courses: courses)
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
@@ -307,21 +306,9 @@ struct TodayView: View {
         Text(text).plannerFont(.headline).accessibilityAddTraits(.isHeader)
     }
 
-    private func weeklyProgress(at now: Date) -> some View {
-        let calendar = Calendar.current
-        let week = calendar.dateInterval(of: .weekOfYear, for: now)
-        let completionDates = (assignments.compactMap(\.completedAt) + steps.compactMap(\.completedAt))
+    private var completedDates: [Date] {
+        (assignments.compactMap(\.completedAt) + steps.compactMap(\.completedAt))
             + sessions.compactMap(\.completedAt)
-        let days = Set(completionDates.filter { week?.contains($0) == true && $0 <= now }
-            .map { calendar.startOfDay(for: $0) }).count
-        return VStack(alignment: .leading, spacing: 8) {
-            Divider().overlay(PlannerStyle.rule)
-            sectionHeading("This week")
-            ProgressView(value: Double(min(days, weeklyGoalDays)), total: Double(weeklyGoalDays)) {
-                Text("\(days) of \(weeklyGoalDays) study days")
-                    .plannerFont(.subheadline)
-            }
-        }
     }
 
     private func course(for id: UUID?) -> Course? {

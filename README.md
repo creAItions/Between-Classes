@@ -9,6 +9,12 @@ Between Classes is an iPhone planner for high school and college students. It pu
 
 The app uses SwiftUI and on-device SwiftData. It has System, Light, and Dark appearance, an optional focus timer, and a way to recover missed work sessions. These features help students get started and return after an interruption.
 
+## Focus history
+
+Save a focus session to keep a private record of the time you logged. Pauses and breaks are excluded. You can log time while keeping the assignment step open, and add a note for the next time you work on the assignment.
+
+**Today → This week** shows focus time, study days, and a course breakdown. Open **Focus history** to revisit individual sessions or share a card through the iPhone Share Sheet. A card preview lets you choose whether to include the course name.
+
 ## Customize the planner
 
 Open **Today → Settings → Appearance → Typeface** to preview and choose a planner typeface. The list includes system styles, Atkinson Hyperlegible Next, Spectral, and classic serif and sans-serif options. Display faces such as Didot and Playfair Display are used for headings. [Font credits and licenses](docs/font-licenses.md)
