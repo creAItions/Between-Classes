@@ -23,6 +23,13 @@ final class PlannerRenderingTests: XCTestCase {
             courseID: bio.id, name: "Biology", weekday: calendar.component(.weekday, from: start),
             startMinute: minute, endMinute: (minute + 50) % 1440, location: "Science Hall · 204", firstDate: start
         ))
+        // Keep a class on the current day even if the next one falls after midnight.
+        if !calendar.isDate(start, inSameDayAs: now) {
+            context.insert(ClassMeeting(
+                courseID: math.id, name: "Calculus", weekday: calendar.component(.weekday, from: now),
+                startMinute: 750, endMinute: 800, location: "West Hall · 310", firstDate: now
+            ))
+        }
         let essay = Assignment(title: "Essay outline", courseID: lit.id, dueDate: now.addingTimeInterval(3 * 3600), dueHasTime: true)
         essay.isHighPriority = true
         let thesis = AssignmentStep(assignmentID: essay.id, title: "Draft a thesis", position: 0)
@@ -62,7 +69,10 @@ final class PlannerRenderingTests: XCTestCase {
         try await capture(PlannerRootView(initialTab: .schedule), name: "Schedule")
         try await capture(PlannerRootView(initialTab: .assignments), name: "Assignments")
         try await capture(PlannerRootView(initialTab: .courses), name: "Courses")
+        try await capture(NavigationStack { AssignmentDetailView(assignment: essay) }, name: "Assignment-detail")
+        try await capture(NavigationStack { CourseDetailView(course: bio) }, name: "Course-detail")
         focus.open(assignment: essay, step: thesis)
+        focus.isPresented = false
         try await capture(FocusView(), name: "Focus")
         focus.start(minutes: 15)
         focus.togglePause()

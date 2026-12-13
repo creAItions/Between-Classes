@@ -1,8 +1,18 @@
 # Between Classes product design
 
-Between Classes is a design for an iPhone planner for high school and college students. It brings classes and deadlines together and helps a student decide what to work on next. ADHD-friendly design is part of the shared experience. Students can capture work quickly, turn a large assignment into a small action, and pick up a plan after an interruption.
+Between Classes is an iPhone planner for high school and college students. It brings classes and deadlines together and helps a student decide what to work on next. ADHD-friendly design is part of the shared experience. Students can capture work quickly, turn a large assignment into a small action, and pick up a plan after an interruption.
 
-The first version is scoped to iPhone. The proposed technical direction is SwiftUI with on-device SwiftData persistence so students can read and update their planner offline.
+The app uses SwiftUI and on-device SwiftData so students can read and update their planner offline.
+
+## Daybook
+
+The four tabs share paper and forest colors with thin rules between rows. The original type setting pairs EB Garamond headings with system body text. Other typefaces remain available. The Daybreak app icon combines a rising sun and an open book. The campus illustration changes to moonlight in dark mode. The illustration setting also applies to Focus setup and share cards.
+
+Today leads with the next class and its location. It keeps the next action beside its assignment and shows up to two other open assignments, with a count of additional work due today or overdue. **View all** opens the full assignment list. The weekly total links to the recap and private history.
+
+Schedule places class meetings, deadlines and planned sessions in a shared time column. Within the day view, a suggestion can appear in an open interval before a class. A timed deadline or pending study block can shorten that interval. A date-only deadline leaves the day available. The suggested timer uses 5, 10 or 15 minutes, reserving five minutes for the walk. For example, a 34-minute gap offers 15 minutes of focus. A gap under ten minutes leaves the decision to the student.
+
+Focus uses Studio’s single-step layout with a task switcher, a timer and the next class. A student can minimize a running or paused session and return to it from any tab.
 
 ## Navigation
 
@@ -27,21 +37,20 @@ Use text labels such as **Due today** and **Overdue** to make deadline urgency v
 
 Courses have an editable color and an optional icon, visible alongside the course name. Students can pick different icons and colors for sections of the same subject. The icon picker supports searching by name or subject. Meetings inherit the course icon by default, and a recurring meeting series can use its own icon while keeping the course color. A chemistry lecture and lab can therefore share a color and use different symbols.
 
-The app offers **System**, **Light**, and **Dark** appearance, with System as the default. Course colors adapt to each appearance. Text and icons identify courses and status alongside color. The visual direction uses system typography, flat rows, and clear spacing, with aligned times across the Today and Schedule agendas.
+The app offers **System**, **Light**, and **Dark** appearance, with System as the default. Course colors adapt to each appearance. Text and icons identify courses and status alongside color. A small set of quick choices appears on the course page. **All** opens the full picker, including personal swatches and the color wheel.
 
 ## Focus and unfinished work
 
 A step can open an optional focus timer. Students return to the same step to keep working, mark it done, or plan another time.
 
-- **Today’s deadlines.** The proposed default shows up to three assignments in deadline order, with **See all** when more are due.
-- **Missed study sessions.** The proposed recovery card offers **Start now** and **Move**. The original assignment deadline stays visible.
-- **Lock Screen timer.** The proposed Live Activity displays **Focus session** and the remaining time. Tapping it opens the active session. The Lock Screen uses the system appearance and keeps assignment titles private.
-- **Personal priority.** The proposed **Pin to Today** action lets students surface work that matters to them while keeping the list of actual deadlines visible.
-- **Progress.** The checklist records useful work. An optional weekly goal could let students pick a target, such as starting work on three days that suit their schedule.
-- **iPhone integrations.** Possible additions include saving assignment links from the Share Sheet and exporting classes or work sessions to Apple Calendar.
+- **Personal priority.** Flag multiple assignments as high priority and filter them in Assignments. Pinning chooses the work featured on Today. Choosing a different task temporarily leaves the pin and priority flags intact.
+- **Missed study sessions.** A student can start or move an earlier plan. The original deadline stays visible.
+- **Lock Screen timer.** The optional Live Activity shows a generic title and the remaining time. Tapping it opens the active session. Assignment titles stay private.
+- **Progress.** A study day counts when the student logs focus time or finishes an assignment, step or work session. Only logged focus time counts toward the weekly time goal. A share card shows duration and date by default. The student can hide the date or add a course name. Assignment and step titles and restart notes stay off the card.
 
 ## Design references
 
 - The Homework, Organization, and Planning Skills program gives students practice recording assignments, breaking them into manageable pieces, and deciding when to work on them. Between Classes takes inspiration from those activities. [HOPS study](https://pmc.ncbi.nlm.nih.gov/articles/PMC4209597/)
 - Studies of fixed and self-chosen work breaks support offering students a choice of session length and a way to pause or continue. [Study on Pomodoro and self-regulated breaks](https://pubmed.ncbi.nlm.nih.gov/40723645/)
 - The shared time column and restrained page layout draw from print grid and typography principles. Course symbols and labeled deadlines preserve meaning in both appearances. [Grid System 101](https://www.explorersdesign.com/grid-system-101-a-beginners-glossary/) · [Principles of Universal Design](https://design.ncsu.edu/research/center-for-universal-design/)
+- The visual study combined [Tilda’s editorial and Swiss styles](https://tilda.education/en/web-design-styles), [UI Style Guide’s paper examples](https://www.uistyleguide.com/style/e-ink-paper), [DesignerUp’s Bauhaus shapes](https://designerup.co/blog/here-are-6-5-of-the-most-popular-ui-design-trends-and-how-to-design-them/) and [Muzli’s mobile layouts](https://muz.li/inspiration/mobile-app-design-inspiration/).

@@ -125,7 +125,7 @@ struct TodayView: View {
         let minutes = max(1, Int(ceil(date.timeIntervalSince(now) / 60)))
         let title = info?.name ?? occurrence.meeting.name
         let caption = [info?.section ?? "", occurrence.meeting.name, occurrence.location]
-            .filter { !$0.isEmpty && $0 != title }.joined(separator: " · ")
+            .filter { !$0.isEmpty && $0 != title && $0 != "Class" }.joined(separator: " · ")
         return VStack(spacing: 0) {
             NavigationLink {
                 MeetingDetailView(occurrence: occurrence)
@@ -196,20 +196,28 @@ struct TodayView: View {
             if let session = action.session {
                 planStatus(session, now: schedule.now)
             }
-            if ready {
-                NavigationLink("Ready to submit · Review") {
-                    AssignmentDetailView(assignment: action.assignment)
-                }
-                .frame(minHeight: 44)
-                .plannerFont(.subheadline, weight: .semibold)
-                .foregroundStyle(PlannerStyle.accent)
-            } else {
-                rowLayout {
+            rowLayout {
+                if ready {
+                    NavigationLink("Ready to submit · Review") {
+                        AssignmentDetailView(assignment: action.assignment)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .plannerFont(.subheadline, weight: .semibold)
+                    .foregroundStyle(PlannerStyle.accent)
+                    Menu {
+                        switchOptions
+                    } label: {
+                        Label("Switch", systemImage: "arrow.left.arrow.right")
+                            .plannerFont(.subheadline, weight: .medium)
+                            .frame(minHeight: 44)
+                    }
+                } else {
                     nextStep(action)
-                    focusButton(action, minutes: minutes)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    focusButton(action, minutes: minutes, before: next?.startsAt)
                 }
-                .padding(.bottom, 10)
             }
+            .padding(.bottom, 10)
             ForEach(remaining.prefix(2), id: \.id) { assignment in
                 Divider().overlay(PlannerStyle.rule)
                 assignmentRow(assignment, now: schedule.now)
@@ -229,39 +237,41 @@ struct TodayView: View {
         }
     }
 
-    private func nextStep(_ action: TodayAction) -> some View {
-        HStack(spacing: 6) {
-            Menu {
-                Button("Switch task", systemImage: "arrow.left.arrow.right") { showingTargets = true }
-                if selectedTarget != nil {
-                    Button("Use suggested task", systemImage: "arrow.uturn.backward") { selectedTarget = nil }
-                }
-                Button(action.session == nil ? "Plan a time" : "Move session", systemImage: "calendar") {
-                    planning = action
-                }
-                Button("Focus options", systemImage: "timer") {
-                    focus.open(assignment: action.assignment, step: action.step, session: action.session)
-                }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: action.step == nil ? "arrow.left.arrow.right" : "arrow.turn.down.right")
-                        .foregroundStyle(PlannerStyle.muted)
-                    Text(action.step?.title ?? "Switch task")
-                        .multilineTextAlignment(.leading)
-                    Image(systemName: "chevron.down")
-                        .font(.caption)
-                        .foregroundStyle(PlannerStyle.muted)
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .accessibilityHint("Switch tasks, plan a time, or choose a timer.")
+    @ViewBuilder private var switchOptions: some View {
+        Button("Switch task", systemImage: "arrow.left.arrow.right") { showingTargets = true }
+        if selectedTarget != nil {
+            Button("Use suggested task", systemImage: "arrow.uturn.backward") { selectedTarget = nil }
         }
+    }
+
+    private func nextStep(_ action: TodayAction) -> some View {
+        Menu {
+            switchOptions
+            Button(action.session == nil ? "Plan a time" : "Move session", systemImage: "calendar") {
+                planning = action
+            }
+            Button("Focus options", systemImage: "timer") {
+                focus.open(assignment: action.assignment, step: action.step, session: action.session)
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: action.step == nil ? "arrow.left.arrow.right" : "arrow.turn.down.right")
+                    .foregroundStyle(PlannerStyle.muted)
+                Text(action.step?.title ?? "Task options")
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.down")
+                    .font(.caption)
+                    .foregroundStyle(PlannerStyle.muted)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityHint("Switch tasks, plan a time, or choose a timer.")
         .plannerFont(.subheadline, weight: .medium)
         .foregroundStyle(PlannerStyle.ink)
     }
 
-    private func focusButton(_ action: TodayAction, minutes: Int?) -> some View {
+    private func focusButton(_ action: TodayAction, minutes: Int?, before nextClass: Date?) -> some View {
         let isActive = focus.run?.target.assignmentID == action.assignment.id
             && focus.run?.target.stepID == action.step?.id
         let label = isActive ? "View timer" : minutes.map { "Focus · \($0)m" } ?? "Focus"
@@ -270,7 +280,9 @@ struct TodayView: View {
                 focus.showActive()
             } else {
                 focus.open(assignment: action.assignment, step: action.step, session: action.session)
-                if let minutes, focus.run == nil { focus.start(minutes: minutes) }
+                if focus.run == nil, let minutes, let available = suggestedFocusMinutes(before: nextClass, now: .now) {
+                    focus.start(minutes: min(available, minutes))
+                }
             }
         } label: {
             HStack(spacing: 6) {
