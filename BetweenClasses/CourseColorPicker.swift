@@ -271,7 +271,7 @@ private struct CustomCourseColorForm: View {
                         .foregroundStyle(PlannerStyle.urgency)
                 }
             } footer: {
-                Text("Saved colors are available for other courses. Save the course to apply this color.")
+                Text("Saved colors are available for other courses.")
             }
             .listRowBackground(PlannerStyle.surface)
         }

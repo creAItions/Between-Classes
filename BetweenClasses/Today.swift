@@ -3,9 +3,11 @@ import SwiftUI
 
 struct TodayView: View {
     var onOpenCourses: () -> Void = {}
+    var onOpenAssignments: () -> Void = {}
 
     @EnvironmentObject private var focus: FocusController
     @Environment(\.dynamicTypeSize) private var typeSize
+    @AppStorage("showCampusIllustration") private var showIllustration = true
     @Query private var assignments: [Assignment]
     @Query private var steps: [AssignmentStep]
     @Query private var sessions: [WorkSession]
@@ -14,274 +16,366 @@ struct TodayView: View {
     @Query private var exceptions: [MeetingException]
     @State private var showingAdd = false
     @State private var showingSettings = false
+    @State private var showingTargets = false
+    @State private var selectedTarget: FocusTarget?
     @State private var planning: TodayAction?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { timeline in
-            let schedule = TodaySchedule(
-                now: timeline.date, assignments: assignments, steps: steps, sessions: sessions
-            )
-            let nextAction = schedule.nextAction
-            let upcomingClass = nextClass(after: timeline.date)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    dateHeading(timeline.date)
-
-                    if let active = focus.run {
-                        Button {
-                            focus.showActive()
-                        } label: {
-                            Label("Return to focus · \(active.target.title)", systemImage: "timer")
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .buttonStyle(.bordered)
-                    }
-
-                    if let action = nextAction {
-                        actionSection(action, now: timeline.date)
-                    }
-
-                    if let missed = schedule.missedAction, missed.session?.id != nextAction?.session?.id {
-                        actionSection(missed, now: timeline.date)
-                    }
-
-                    if let next = upcomingClass {
-                        nextClassSection(next, now: timeline.date)
-                    }
-
-                    if !schedule.dueToday.isEmpty {
-                        deadlineSection("Due today", assignments: schedule.dueToday)
-                    }
-
-                    if !schedule.overdue.isEmpty {
-                        deadlineSection("Overdue", assignments: schedule.overdue)
-                    }
-
-                    if assignments.isEmpty && meetings.isEmpty {
-                        emptyDay
-                    } else if nextAction == nil && upcomingClass == nil {
-                        Text("There’s nothing else planned today.")
-                            .foregroundStyle(PlannerStyle.muted)
-                    }
-
-                    FocusWeekRecap(now: timeline.date, completedDates: completedDates, courses: courses)
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 16)
-                .frame(maxWidth: 580)
-                .frame(maxWidth: .infinity)
-            }
+            agenda(at: timeline.date)
         }
         .background(PlannerStyle.background.ignoresSafeArea())
         .foregroundStyle(PlannerStyle.ink)
         .navigationTitle("Today")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(PlannerStyle.background, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Settings", systemImage: "gearshape") { showingSettings = true }
-                    .labelStyle(.iconOnly)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Add assignment", systemImage: "plus") { showingAdd = true }
-                    .labelStyle(.iconOnly)
-            }
-        }
-        .sheet(isPresented: $showingAdd) {
-            AssignmentEditorView()
-        }
+        .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $showingAdd) { AssignmentEditorView() }
         .sheet(isPresented: $showingSettings) {
             NavigationStack {
                 SettingsView()
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showingSettings = false } } }
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showingSettings = false }
+                        }
+                    }
             }
+        }
+        .sheet(isPresented: $showingTargets) {
+            FocusTargetPicker { selectedTarget = $0 }
         }
         .sheet(item: $planning) { action in
             WorkPlanSheet(assignment: action.assignment, step: action.step, session: action.session)
         }
     }
 
-    private func dateHeading(_ date: Date) -> some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 14))
-        return layout {
-            Text(date, format: .dateTime.weekday(.wide))
-                .plannerHeading(.largeTitle, originalDesign: .serif)
-                .accessibilityAddTraits(.isHeader)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(date, format: .dateTime.month(.abbreviated).day())
-                .foregroundStyle(PlannerStyle.muted)
+    private func agenda(at now: Date) -> some View {
+        let schedule = TodaySchedule(now: now, assignments: assignments, steps: steps, sessions: sessions)
+        let next = PlannerCalendar.nextClass(after: now, meetings: meetings, exceptions: exceptions)
+        let action = selectedTarget.flatMap { schedule.action(for: $0) } ?? schedule.nextAction
+        let missed = schedule.missedAction
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                masthead(now)
+                if let next { nextClassRow(next, now: now) }
+                if let action {
+                    coursework(action, schedule: schedule, next: next)
+                } else if assignments.isEmpty && meetings.isEmpty {
+                    emptyDay
+                } else {
+                    Text("No open assignments")
+                        .plannerHeading(.title2)
+                        .padding(.vertical, 24)
+                }
+                if let missed, missed.session?.id != action?.session?.id {
+                    recoveryRow(missed)
+                }
+                FocusWeekRecap(now: now, completedDates: completedDates, courses: courses)
+                    .padding(.top, 12)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 12)
+            .frame(maxWidth: 580)
+            .frame(maxWidth: .infinity)
         }
-        .accessibilityElement(children: .combine)
     }
 
-    private func actionSection(_ action: TodayAction, now: Date) -> some View {
-        let missed = action.session.map { $0.endsAt <= now } ?? false
-        let assignmentSteps = steps.filter { $0.assignmentID == action.assignment.id }
-        let readyToSubmit = action.session == nil && action.step == nil && !assignmentSteps.isEmpty
-            && assignmentSteps.allSatisfy { $0.completedAt != nil }
-        let planLabel = action.session.map { session in
-            let time = session.scheduledAt.formatted(date: .omitted, time: .shortened)
-            return Calendar.current.isDate(session.scheduledAt, inSameDayAs: now)
-                ? time : "\(session.scheduledAt.formatted(.dateTime.weekday(.abbreviated))) \(time)"
-        }
-        let heading = readyToSubmit ? "Ready to submit" : missed ? "Planned earlier" : "Start next"
-        return VStack(alignment: .leading, spacing: 10) {
-            Divider().overlay(PlannerStyle.strongRule)
-            sectionHeading(heading)
-            TimelineRow(time: planLabel ?? "Next", accent: true) {
-                VStack(alignment: .leading, spacing: 7) {
-                    NavigationLink {
-                        AssignmentDetailView(assignment: action.assignment)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(action.step?.title ?? action.assignment.title)
-                                .plannerFont(.headline)
-                                .foregroundStyle(PlannerStyle.ink)
-                            Text(actionContext(action))
-                                .plannerFont(.subheadline)
-                                .foregroundStyle(PlannerStyle.muted)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+    private func masthead(_ date: Date) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                ViewThatFits(in: .horizontal) {
+                    Text(date, format: .dateTime.weekday(.wide).month(.wide).day())
+                        .fixedSize(horizontal: true, vertical: false)
+                    Text(date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
+                }
+                .plannerFont(.subheadline, weight: .medium)
+                Spacer(minLength: 4)
+                Button {
+                    showingSettings = true
+                } label: {
+                    Image(systemName: "gearshape")
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    if readyToSubmit {
-                        NavigationLink("Review assignment") {
-                            AssignmentDetailView(assignment: action.assignment)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .foregroundStyle(PlannerStyle.accentText)
-                    } else {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 13) { actionButtons(action, missed: missed) }
-                            VStack(alignment: .leading, spacing: 8) { actionButtons(action, missed: missed) }
-                        }
-                    }
+                }
+                .accessibilityLabel("Settings")
+                DaybookAppearanceButton()
+                Button { showingAdd = true } label: { DaybookAddLabel() }
+                    .accessibilityLabel("Add assignment")
+            }
+            .buttonStyle(.plain)
+            HStack(spacing: 8) {
+                Text("Today")
+                    .modifier(DaybookTitle())
+                    .accessibilityAddTraits(.isHeader)
+                    .layoutPriority(1)
+                Spacer(minLength: 0)
+                if showIllustration && !typeSize.isAccessibilitySize {
+                    DaybookCampus()
+                        .frame(maxWidth: 180, maxHeight: 94, alignment: .bottomTrailing)
                 }
             }
+            .frame(minHeight: showIllustration && !typeSize.isAccessibilitySize ? 94 : 68)
+            Divider().overlay(PlannerStyle.ink)
         }
     }
 
-    @ViewBuilder private func actionButtons(_ action: TodayAction, missed: Bool) -> some View {
-        Button(missed ? "Start now" : "Start", systemImage: "play.fill") {
-            focus.open(assignment: action.assignment, step: action.step, session: action.session)
-        }
-        .plannerFont(.subheadline, weight: .semibold)
-        .buttonStyle(.borderedProminent)
-        .foregroundStyle(PlannerStyle.accentText)
-        .accessibilityHint("Opens the focus options")
-
-        Button(action.session == nil ? "Plan a time" : "Move") { planning = action }
-            .plannerFont(.subheadline, weight: .semibold)
-            .buttonStyle(.borderless)
-    }
-
-    private func actionContext(_ action: TodayAction) -> String {
-        var context: [String] = []
-        if action.step != nil {
-            context.append(action.assignment.title)
-        } else if let course = course(for: action.assignment.courseID) {
-            context.append(course.name)
-        }
-        if let dueDate = action.assignment.dueDate {
-            context.append("Due \(dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
-        }
-        if context.isEmpty { context.append("No due date") }
-        return context.joined(separator: " · ")
-    }
-
-    private func nextClassSection(_ occurrence: ClassOccurrence, now: Date) -> some View {
-        let course = course(for: occurrence.meeting.courseID)
+    private func nextClassRow(_ occurrence: ClassOccurrence, now: Date) -> some View {
+        let info = course(for: occurrence.meeting.courseID)
         let date = occurrence.startsAt
-        let time = date.formatted(date: .omitted, time: .shortened)
-        let timeLabel = Calendar.current.isDate(date, inSameDayAs: now)
-            ? time : "\(date.formatted(.dateTime.weekday(.abbreviated))) \(time)"
-
-        return VStack(alignment: .leading, spacing: 10) {
-            sectionHeading("Next class")
+        let sameDay = Calendar.current.isDate(date, inSameDayAs: now)
+        let minutes = max(1, Int(ceil(date.timeIntervalSince(now) / 60)))
+        let title = info?.name ?? occurrence.meeting.name
+        let caption = [info?.section ?? "", occurrence.meeting.name, occurrence.location]
+            .filter { !$0.isEmpty && $0 != title }.joined(separator: " · ")
+        return VStack(spacing: 0) {
             NavigationLink {
                 MeetingDetailView(occurrence: occurrence)
             } label: {
-                TimelineRow(time: timeLabel) {
-                    HStack(alignment: .top, spacing: 8) {
-                        if let course {
-                            CourseMark(tintKey: course.tintKey, icon: occurrence.meeting.iconOverride ?? course.icon)
-                        }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(course?.name ?? occurrence.meeting.name).plannerFont(.headline)
-                            Text([course?.section ?? "", occurrence.meeting.name, occurrence.location]
-                                .filter { !$0.isEmpty }
-                                .joined(separator: " · "))
-                                .plannerFont(.subheadline)
-                                .foregroundStyle(PlannerStyle.muted)
-                        }
-                        Spacer(minLength: 6)
-                        disclosure
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text(sameDay && minutes < 60 ? "Next class · In \(minutes) min" : "Next class")
+                            .textCase(.uppercase)
+                            .tracking(1)
+                            .plannerFont(.caption, weight: .semibold)
+                            .foregroundStyle(PlannerStyle.accent)
+                        Spacer()
+                        chevron
                     }
-                    .foregroundStyle(PlannerStyle.ink)
+                    rowLayout {
+                        HStack(spacing: 12) {
+                            if let info {
+                                CourseMark(tintKey: info.tintKey, icon: occurrence.meeting.iconOverride ?? info.icon, size: 21)
+                            }
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(title).plannerFont(.headline)
+                                if !caption.isEmpty {
+                                    Text(caption).plannerFont(.subheadline).foregroundStyle(PlannerStyle.muted)
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
+                            if !sameDay { Text(date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()) }
+                            Text(date, style: .time).monospacedDigit()
+                        }
+                        .plannerFont(.subheadline, weight: .medium)
+                        .foregroundStyle(PlannerStyle.muted)
+                        .layoutPriority(1)
+                    }
                 }
+                .padding(.vertical, 16)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            Divider().overlay(PlannerStyle.rule)
         }
     }
 
-    private func deadlineSection(_ title: String, assignments: [Assignment]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+    private func coursework(_ action: TodayAction, schedule: TodaySchedule, next: ClassOccurrence?) -> some View {
+        let remaining = schedule.remainingWork(excluding: action.assignment.id)
+        let ready = schedule.isReadyToSubmit(action)
+        let minutes = suggestedFocusMinutes(before: next?.startsAt, now: schedule.now)
+        return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                sectionHeading(title)
+                Text("Coursework")
+                    .plannerHeading(.title, weight: .semibold)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
-                if assignments.count > 3 {
-                    NavigationLink("See all") {
-                        List(assignments, id: \.id) { assignment in
-                            deadlineRow(assignment)
-                        }
-                        .navigationTitle(title)
+                Button(action: onOpenAssignments) {
+                    HStack(spacing: 4) {
+                        Text("View all")
+                        chevron
                     }
-                    .plannerFont(.subheadline)
+                    .frame(minHeight: 44)
                 }
+                .accessibilityLabel("View all assignments")
+                .plannerFont(.subheadline, weight: .medium)
+                .foregroundStyle(PlannerStyle.accent)
             }
-            ForEach(Array(assignments.prefix(3)), id: \.id) { assignment in
-                deadlineRow(assignment)
-                if assignment.id != assignments.prefix(3).last?.id {
-                    Divider().overlay(PlannerStyle.rule)
+            .padding(.top, 12)
+            assignmentRow(action.assignment, now: schedule.now)
+            if let session = action.session {
+                planStatus(session, now: schedule.now)
+            }
+            if ready {
+                NavigationLink("Ready to submit · Review") {
+                    AssignmentDetailView(assignment: action.assignment)
                 }
+                .frame(minHeight: 44)
+                .plannerFont(.subheadline, weight: .semibold)
+                .foregroundStyle(PlannerStyle.accent)
+            } else {
+                rowLayout {
+                    nextStep(action)
+                    focusButton(action, minutes: minutes)
+                }
+                .padding(.bottom, 10)
+            }
+            ForEach(remaining.prefix(2), id: \.id) { assignment in
+                Divider().overlay(PlannerStyle.rule)
+                assignmentRow(assignment, now: schedule.now)
+            }
+            let otherUrgent = remaining.dropFirst(2).filter {
+                let status = PlannerCalendar.deadlineStatus(for: $0, now: schedule.now)
+                return status == .overdue || status == .dueToday
+            }
+            if !otherUrgent.isEmpty {
+                Button(action: onOpenAssignments) {
+                    Text("\(otherUrgent.count) more due today or overdue")
+                        .plannerFont(.subheadline, weight: .medium)
+                        .frame(minHeight: 44)
+                }
+                .foregroundStyle(PlannerStyle.urgency)
             }
         }
     }
 
-    private func deadlineRow(_ assignment: Assignment) -> some View {
-        let time = assignment.dueDate.map {
-            assignment.dueHasTime ? $0.formatted(date: .omitted, time: .shortened) : $0.formatted(.dateTime.month(.abbreviated).day())
-        } ?? "No due date"
-        let course = course(for: assignment.courseID)
+    private func nextStep(_ action: TodayAction) -> some View {
+        HStack(spacing: 6) {
+            Menu {
+                Button("Switch task", systemImage: "arrow.left.arrow.right") { showingTargets = true }
+                if selectedTarget != nil {
+                    Button("Use suggested task", systemImage: "arrow.uturn.backward") { selectedTarget = nil }
+                }
+                Button(action.session == nil ? "Plan a time" : "Move session", systemImage: "calendar") {
+                    planning = action
+                }
+                Button("Focus options", systemImage: "timer") {
+                    focus.open(assignment: action.assignment, step: action.step, session: action.session)
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: action.step == nil ? "arrow.left.arrow.right" : "arrow.turn.down.right")
+                        .foregroundStyle(PlannerStyle.muted)
+                    Text(action.step?.title ?? "Switch task")
+                        .multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.down")
+                        .font(.caption)
+                        .foregroundStyle(PlannerStyle.muted)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityHint("Switch tasks, plan a time, or choose a timer.")
+        }
+        .plannerFont(.subheadline, weight: .medium)
+        .foregroundStyle(PlannerStyle.ink)
+    }
+
+    private func focusButton(_ action: TodayAction, minutes: Int?) -> some View {
+        let isActive = focus.run?.target.assignmentID == action.assignment.id
+            && focus.run?.target.stepID == action.step?.id
+        let label = isActive ? "View timer" : minutes.map { "Focus · \($0)m" } ?? "Focus"
+        return Button {
+            if isActive {
+                focus.showActive()
+            } else {
+                focus.open(assignment: action.assignment, step: action.step, session: action.session)
+                if let minutes, focus.run == nil { focus.start(minutes: minutes) }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: isActive ? "timer" : "play.fill").font(.caption)
+                Text(label)
+            }
+            .plannerFont(.subheadline, weight: .semibold)
+            .padding(.horizontal, 15)
+            .frame(minHeight: 44)
+            .foregroundStyle(PlannerStyle.accentText)
+            .background(PlannerStyle.accent, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
+        .accessibilityLabel(isActive ? "View timer" : minutes.map { "Focus for \($0) minutes" } ?? "Focus options")
+    }
+
+    private func assignmentRow(_ assignment: Assignment, now: Date) -> some View {
+        let info = course(for: assignment.courseID)
         return NavigationLink {
             AssignmentDetailView(assignment: assignment)
         } label: {
-            TimelineRow(time: time) {
-                HStack(alignment: .top, spacing: 8) {
-                    if let course {
-                        CourseMark(tintKey: course.tintKey, icon: course.icon)
+            rowLayout {
+                HStack(spacing: 12) {
+                    if let info {
+                        CourseMark(tintKey: info.tintKey, icon: info.icon, size: 21)
                     }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(assignment.title).plannerFont(.headline)
-                        if let course {
-                            Text(course.name).plannerFont(.subheadline).foregroundStyle(PlannerStyle.muted)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 5) {
+                            Text(assignment.title).plannerFont(.headline)
+                            if assignment.isPinned {
+                                Image(systemName: "pin.fill").font(.caption).accessibilityLabel("Pinned")
+                            }
+                            if assignment.isHighPriority {
+                                Image(systemName: "flag.fill").font(.caption)
+                                    .foregroundStyle(PlannerStyle.urgency).accessibilityLabel("High priority")
+                            }
+                        }
+                        if let info {
+                            Text(info.name).plannerFont(.subheadline).foregroundStyle(PlannerStyle.muted)
                         }
                     }
-                    Spacer(minLength: 6)
-                    disclosure
                 }
-                .foregroundStyle(PlannerStyle.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                deadline(assignment, now: now)
             }
+            .frame(minHeight: 44)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
+    private func deadline(_ assignment: Assignment, now: Date) -> some View {
+        let status = PlannerCalendar.deadlineStatus(for: assignment, now: now)
+        return VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
+            if let due = assignment.dueDate {
+                if assignment.dueHasTime { Text(due, style: .time).monospacedDigit() }
+                switch status {
+                case .dueToday: Text("Today")
+                case .dueTomorrow: Text("Tomorrow")
+                case .overdue:
+                    Text("Overdue")
+                    Text(due, format: .dateTime.month(.abbreviated).day())
+                default: Text(due, format: .dateTime.month(.abbreviated).day())
+                }
+            } else {
+                Text("No due date")
+            }
+        }
+        .plannerFont(.footnote, weight: .medium)
+        .foregroundStyle(status == .overdue || assignment.isHighPriority ? PlannerStyle.urgency : PlannerStyle.muted)
+        .layoutPriority(1)
+    }
+
+    private func planStatus(_ session: WorkSession, now: Date) -> some View {
+        HStack {
+            Text(session.endsAt <= now ? "Planned earlier" : "Planned")
+            Text(session.scheduledAt, format: .dateTime.weekday(.abbreviated).hour().minute())
+        }
+        .plannerFont(.footnote)
+        .foregroundStyle(PlannerStyle.muted)
+    }
+
+    private func recoveryRow(_ missed: TodayAction) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Divider().overlay(PlannerStyle.rule)
+            Text("Planned earlier").plannerHeading(.title2)
+            Text(missed.step?.title ?? missed.assignment.title).plannerFont(.headline)
+            HStack(spacing: 20) {
+                Button("Start now") {
+                    focus.open(assignment: missed.assignment, step: missed.step, session: missed.session)
+                }
+                Button("Move") { planning = missed }
+            }
+            .plannerFont(.subheadline, weight: .semibold)
+            .buttonStyle(.borderless)
+            .frame(minHeight: 44)
+        }
+        .padding(.top, 8)
+    }
+
     private var emptyDay: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Plan your day").plannerHeading(.title2, weight: .semibold)
+            Text("Plan your day").plannerHeading(.title, weight: .semibold)
             Text("Add an assignment or set up a course to see your school day here.")
                 .foregroundStyle(PlannerStyle.muted)
             Button("Add an assignment", systemImage: "plus") { showingAdd = true }
@@ -289,21 +383,23 @@ struct TodayView: View {
                 .foregroundStyle(PlannerStyle.accentText)
             Button("Set up courses", action: onOpenCourses)
                 .buttonStyle(.borderless)
+                .frame(minHeight: 44)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 12)
+        .padding(.vertical, 22)
     }
 
-    private var disclosure: some View {
+    private var chevron: some View {
         Image(systemName: "chevron.right")
             .font(.footnote)
             .foregroundStyle(PlannerStyle.muted)
-            .padding(.top, 5)
             .accessibilityHidden(true)
     }
 
-    private func sectionHeading(_ text: String) -> some View {
-        Text(text).plannerFont(.headline).accessibilityAddTraits(.isHeader)
+    private var rowLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 10))
     }
 
     private var completedDates: [Date] {
@@ -314,55 +410,21 @@ struct TodayView: View {
     private func course(for id: UUID?) -> Course? {
         courses.first { $0.id == id }
     }
+}
 
-    private func nextClass(after now: Date) -> ClassOccurrence? {
-        let calendar = Calendar.current
-        for offset in 0...14 {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: now) else { continue }
-            if let occurrence = PlannerCalendar.occurrences(on: day, meetings: meetings, exceptions: exceptions)
-                .first(where: { $0.startsAt >= now }) {
-                return occurrence
-            }
+private struct DaybookTitle: ViewModifier {
+    @Environment(\.plannerTypeface) private var typeface
+
+    func body(content: Content) -> some View {
+        if typeface == .original {
+            content.font(.custom("EBGaramond-SemiBold", size: 53, relativeTo: .largeTitle))
+        } else {
+            content.plannerHeading(.largeTitle, weight: .semibold, originalDesign: .serif)
         }
-        return nil
     }
 }
 
-struct TimelineRow<Content: View>: View {
-    let time: String
-    var accent = false
-    @ViewBuilder let content: Content
-
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .subheadline) private var timeWidth: CGFloat = 65
-
-    var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
-        layout {
-            Text(time)
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(PlannerStyle.muted)
-                .frame(width: typeSize.isAccessibilitySize ? nil : timeWidth, alignment: .leading)
-                .padding(.trailing, 7)
-
-            content
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, typeSize.isAccessibilitySize ? 0 : 10)
-                .background(alignment: .leading) {
-                    if !typeSize.isAccessibilitySize {
-                        Rectangle()
-                            .fill(accent ? PlannerStyle.accent : PlannerStyle.rule)
-                            .frame(width: accent ? 2 : 1)
-                    }
-                }
-        }
-        .padding(.vertical, 5)
-        .frame(minHeight: 44, alignment: .topLeading)
-    }
-}
-
-private struct TodayAction: Identifiable {
+struct TodayAction: Identifiable {
     let assignment: Assignment
     let step: AssignmentStep?
     let session: WorkSession?
@@ -370,7 +432,7 @@ private struct TodayAction: Identifiable {
     var id: UUID { session?.id ?? step?.id ?? assignment.id }
 }
 
-private struct TodaySchedule {
+struct TodaySchedule {
     let now: Date
     let assignments: [Assignment]
     let steps: [AssignmentStep]
@@ -379,6 +441,28 @@ private struct TodaySchedule {
     private var active: [Assignment] { assignments.filter { $0.completedAt == nil } }
     var dueToday: [Assignment] { deadlines(with: .dueToday) }
     var overdue: [Assignment] { deadlines(with: .overdue) }
+
+    func remainingWork(excluding id: UUID) -> [Assignment] {
+        active.filter { $0.id != id }.sorted(by: ordered)
+    }
+
+    // Resolve transient selections against the live store. Editing, deleting or
+    // completing a step must never leave Today pointing at stale model objects.
+    func action(for target: FocusTarget) -> TodayAction? {
+        guard let assignment = active.first(where: { $0.id == target.assignmentID }) else { return nil }
+        let step = steps.first {
+            $0.id == target.stepID && $0.assignmentID == assignment.id && $0.completedAt == nil
+        }
+        guard target.stepID == nil || step != nil else { return nil }
+        return preferredPlan(for: assignment, step: step, among: availableActions)
+            ?? TodayAction(assignment: assignment, step: step, session: nil)
+    }
+
+    func isReadyToSubmit(_ action: TodayAction) -> Bool {
+        guard action.session == nil, action.step == nil else { return false }
+        let matching = steps.filter { $0.assignmentID == action.assignment.id }
+        return !matching.isEmpty && matching.allSatisfy { $0.completedAt != nil }
+    }
 
     var nextAction: TodayAction? {
         let actions = availableActions
@@ -394,7 +478,7 @@ private struct TodaySchedule {
             return upcoming
         }
         if let missedAction { return missedAction }
-        if let assignment = dueToday.first ?? overdue.first ?? active.min(by: ordered) {
+        if let assignment = dueToday.first ?? overdue.first ?? active.filter(\.isHighPriority).min(by: ordered) ?? active.min(by: ordered) {
             let step = nextStep(for: assignment)
             return preferredPlan(for: assignment, step: step, among: actions)
                 ?? TodayAction(assignment: assignment, step: step, session: nil)
@@ -435,6 +519,8 @@ private struct TodaySchedule {
     private func ordered(_ left: Assignment, _ right: Assignment) -> Bool {
         let leftDate = PlannerCalendar.deadline(for: left) ?? .distantFuture
         let rightDate = PlannerCalendar.deadline(for: right) ?? .distantFuture
-        return leftDate != rightDate ? leftDate < rightDate : left.createdAt > right.createdAt
+        if leftDate != rightDate { return leftDate < rightDate }
+        if left.isHighPriority != right.isHighPriority { return left.isHighPriority }
+        return left.createdAt > right.createdAt
     }
 }

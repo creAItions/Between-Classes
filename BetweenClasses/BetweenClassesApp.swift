@@ -65,33 +65,45 @@ private struct PlannerScene: View {
     }
 }
 
-private struct PlannerRootView: View {
+struct PlannerRootView: View {
     @EnvironmentObject private var focus: FocusController
-    @State private var tab: Tab = .today
+    @State private var tab: Tab
+    @State private var assignmentListID = UUID()
 
-    private enum Tab: Hashable {
+    init(initialTab: Tab = .today) {
+        _tab = State(initialValue: initialTab)
+    }
+
+    enum Tab: Hashable {
         case today, schedule, assignments, courses
     }
 
     var body: some View {
         TabView(selection: $tab) {
-            NavigationStack { TodayView(onOpenCourses: { tab = .courses }) }
-                .plannerFont()
+            NavigationStack {
+                TodayView(onOpenCourses: { tab = .courses }, onOpenAssignments: {
+                    // "View all" should not land inside a previous filter or detail.
+                    assignmentListID = UUID()
+                    tab = .assignments
+                })
+            }
+                .plannerTab()
                 .tabItem { Label("Today", systemImage: "sun.max") }
                 .tag(Tab.today)
 
             NavigationStack { ScheduleView() }
-                .plannerFont()
+                .plannerTab()
                 .tabItem { Label("Schedule", systemImage: "calendar") }
                 .tag(Tab.schedule)
 
             NavigationStack { AssignmentsView() }
-                .plannerFont()
+                .id(assignmentListID)
+                .plannerTab()
                 .tabItem { Label("Assignments", systemImage: "checklist") }
                 .tag(Tab.assignments)
 
             NavigationStack { CoursesView() }
-                .plannerFont()
+                .plannerTab()
                 .tabItem { Label("Courses", systemImage: "books.vertical") }
                 .tag(Tab.courses)
         }
@@ -100,5 +112,53 @@ private struct PlannerRootView: View {
                 .plannerFont()
                 .environmentObject(focus)
         }
+    }
+}
+
+private extension View {
+    func plannerTab() -> some View {
+        plannerFont()
+            .safeAreaInset(edge: .bottom, spacing: 0) { MinimizedFocusBar() }
+            .toolbarBackground(PlannerStyle.background, for: .tabBar)
+            .toolbarBackground(.visible, for: .tabBar)
+    }
+}
+
+private struct MinimizedFocusBar: View {
+    @EnvironmentObject private var focus: FocusController
+
+    var body: some View {
+        if let run = focus.run {
+            Button(action: focus.showActive) {
+                TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                    let seconds = run.seconds(at: timeline.date)
+                    HStack(spacing: 10) {
+                        Image(systemName: "timer")
+                        Text(state(run, at: timeline.date))
+                            .plannerFont(.subheadline, weight: .semibold)
+                        Text(verbatim: String(format: "%d:%02d", seconds / 60, seconds % 60))
+                            .monospacedDigit()
+                            .fixedSize()
+                            .accessibilityLabel(Text(Duration.seconds(seconds).formatted(.units(allowed: [.minutes, .seconds], width: .wide))))
+                        Image(systemName: "chevron.up")
+                            .font(.footnote)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .foregroundStyle(PlannerStyle.accent)
+                    .background(PlannerStyle.surface)
+                    .contentShape(Rectangle())
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Return to your focus session")
+            .accessibilityAddTraits(.updatesFrequently)
+        }
+    }
+
+    private func state(_ run: FocusRun, at date: Date) -> String {
+        if run.hasEnded(at: date) { return run.phase == .breakTime ? "Break over" : "Time’s up" }
+        if run.runningSince == nil { return "Paused" }
+        return run.phase == .breakTime ? "Break" : "Focusing"
     }
 }

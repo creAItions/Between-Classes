@@ -105,4 +105,48 @@ final class PlannerCalendarTests: XCTestCase {
         XCTAssertEqual(PlannerCalendar.deadlineStatus(for: assignment, now: afterDeadline, calendar: calendar), .completed)
         XCTAssertEqual(PlannerCalendar.deadlineStatus(for: Assignment(title: "Draft"), calendar: calendar), .undated)
     }
+
+    func testScheduleGapRespectsWorkAndTimedDeadlinesBeforeClass() {
+        let now = date(2026, 10, 14, 9, 41)
+        let lecture = classItem(from: date(2026, 10, 14, 10, 15), until: date(2026, 10, 14, 11, 5))
+        let due = date(2026, 10, 14, 10, 10)
+        let assignment = Assignment(title: "Outline", dueDate: due, dueHasTime: true)
+        let plan = WorkSession(assignmentID: assignment.id, scheduledAt: date(2026, 10, 14, 10), durationMinutes: 10)
+        let work: [ScheduleItem] = [.deadline(assignment, due), .study(plan, assignment, nil)]
+
+        XCTAssertNil(ScheduleItem.gapEnd(at: now, among: work))
+        let agenda = [lecture] + work
+        XCTAssertEqual(ScheduleItem.gapEnd(at: now, among: agenda), plan.scheduledAt)
+        XCTAssertNil(ScheduleItem.gapEnd(at: plan.scheduledAt, among: agenda))
+        plan.completedAt = now
+        XCTAssertEqual(ScheduleItem.gapEnd(at: now, among: agenda), due)
+        assignment.dueHasTime = false
+        XCTAssertEqual(ScheduleItem.gapEnd(at: now, among: agenda), lecture.startsAt)
+        assignment.dueHasTime = true
+        assignment.completedAt = now
+        XCTAssertEqual(ScheduleItem.gapEnd(at: now, among: agenda), lecture.startsAt)
+    }
+
+    func testScheduleGapStartsOnlyAfterAnOvernightClassOrStudySessionEnds() {
+        let start = date(2026, 10, 13, 23, 30)
+        let midnight = date(2026, 10, 14)
+        let end = date(2026, 10, 14, 0, 30)
+        let next = classItem(from: date(2026, 10, 14, 1), until: date(2026, 10, 14, 2))
+        let assignment = Assignment(title: "Notes")
+        let work = WorkSession(assignmentID: assignment.id, scheduledAt: start, durationMinutes: 60)
+        let overnight: [ScheduleItem] = [classItem(from: start, until: end), .study(work, assignment, nil)]
+        for previous in overnight {
+            XCTAssertNil(ScheduleItem.gapEnd(at: midnight, among: [next, previous]))
+            XCTAssertEqual(ScheduleItem.gapEnd(at: end, among: [previous, next]), next.startsAt)
+            XCTAssertNil(ScheduleItem.gapEnd(at: next.startsAt, among: [next, previous]))
+        }
+    }
+
+    private func classItem(from start: Date, until end: Date) -> ScheduleItem {
+        let meeting = ClassMeeting(
+            courseID: UUID(), name: "Biology", weekday: calendar.component(.weekday, from: start),
+            startMinute: 0, endMinute: 60, firstDate: start
+        )
+        return .meeting(ClassOccurrence(meeting: meeting, originalDate: start, startsAt: start, endsAt: end, location: ""))
+    }
 }

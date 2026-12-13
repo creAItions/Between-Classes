@@ -29,15 +29,21 @@ struct FocusHistoryRecap: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                if let savedRecord {
-                    savedSections(savedRecord)
-                } else {
-                    reviewSections
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if let savedRecord {
+                        FocusRecordSummary(record: savedRecord)
+                        FocusShareButton(record: savedRecord)
+                    } else {
+                        reviewSections
+                    }
                 }
+                .padding(20)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
             }
+            .scrollDismissesKeyboard(.interactively)
             .foregroundStyle(PlannerStyle.ink)
-            .scrollContentBackground(.hidden)
             .background(PlannerStyle.background.ignoresSafeArea())
             .navigationTitle(savedRecord == nil ? "End focus" : "Focus recap")
             .navigationBarTitleDisplayMode(.inline)
@@ -67,78 +73,67 @@ struct FocusHistoryRecap: View {
     }
 
     @ViewBuilder private var reviewSections: some View {
-        Section {
+        VStack(alignment: .leading, spacing: 5) {
             Text(draft.target.title)
-                .plannerHeading(.title2, weight: .semibold)
+                .plannerHeading(.largeTitle, weight: .semibold)
                 .accessibilityAddTraits(.isHeader)
             if draft.target.stepID != nil {
                 Text(draft.target.assignmentTitle).foregroundStyle(PlannerStyle.muted)
             }
-            LabeledContent("Time worked", value: focusDurationLabel(draft.activeSeconds))
-            if draft.activeSeconds == 0 {
-                Text("You haven’t worked for a full second yet.")
-                    .plannerFont(.footnote)
-                    .foregroundStyle(PlannerStyle.muted)
-            }
         }
-        .listRowBackground(PlannerStyle.surface)
-
+        LabeledContent("Time worked", value: focusDurationLabel(draft.activeSeconds))
+            .plannerFont(.headline)
+        if draft.activeSeconds == 0 {
+            Text("You haven’t worked for a full second yet.")
+                .plannerFont(.footnote)
+                .foregroundStyle(PlannerStyle.muted)
+        }
+        Divider().overlay(PlannerStyle.rule)
         if openStep != nil {
-            Section {
-                Toggle("Mark step done", isOn: $markStepDone)
-            }
-            .listRowBackground(PlannerStyle.surface)
+            Toggle("Mark step done", isOn: $markStepDone)
+                .frame(minHeight: 44)
         }
 
         if draft.activeSeconds > 0 {
-            Section {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("Restart note (optional)")
+                    .plannerFont(.subheadline, weight: .semibold)
                 TextField("A note for next time", text: $restartNote, axis: .vertical)
                     .lineLimit(2...5)
-            } header: {
-                Text("Restart note (optional)")
-            } footer: {
-                Text("Saved with this session in Focus History.")
+                    .padding(12)
+                    .background(PlannerStyle.surface, in: RoundedRectangle(cornerRadius: 12))
+                Text("Saved with this session in Focus history.")
+                    .plannerFont(.footnote)
+                    .foregroundStyle(PlannerStyle.muted)
             }
-            .listRowBackground(PlannerStyle.surface)
+            Button {
+                commit(logTime: true)
+            } label: {
+                Text("Log time")
+                    .plannerFont(.body, weight: .semibold)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .foregroundStyle(PlannerStyle.accentText)
         }
 
-        Section {
-            if draft.activeSeconds > 0 {
-                Button("Log time") { commit(logTime: true) }
-                    .plannerFont(.body, weight: .semibold)
-            }
+        VStack(spacing: 4) {
             if markStepDone && openStep != nil {
                 Button("Mark step done without logging time") { commit(logTime: false) }
+                    .frame(minHeight: 44)
             } else if completesStandaloneBlock && plannedBlock != nil {
                 Button("Finish planned block without logging time") { commit(logTime: false) }
+                    .frame(minHeight: 44)
             }
             Button(draft.activeSeconds > 0 ? "Discard time" : "End session", role: .destructive) {
                 if draft.activeSeconds > 0 { confirmsDiscard = true } else { discard() }
             }
+            .foregroundStyle(PlannerStyle.urgency)
+            .frame(minHeight: 44)
         }
-        .listRowBackground(PlannerStyle.surface)
-    }
-
-    private func savedSections(_ record: FocusSessionRecord) -> some View {
-        Group {
-            Section {
-                LabeledContent("Time logged", value: focusDurationLabel(record.activeSeconds))
-                if record.finishedStep {
-                    Label("Step completed", systemImage: "checkmark.circle")
-                }
-            }
-            .listRowBackground(PlannerStyle.surface)
-            if !record.restartNote.isEmpty {
-                Section("Restart note") {
-                    Text(record.restartNote)
-                }
-                .listRowBackground(PlannerStyle.surface)
-            }
-            Section {
-                FocusShareButton(record: record)
-            }
-            .listRowBackground(PlannerStyle.surface)
-        }
+        .foregroundStyle(PlannerStyle.accent)
+        .frame(maxWidth: .infinity)
     }
 
     private var openStep: AssignmentStep? {

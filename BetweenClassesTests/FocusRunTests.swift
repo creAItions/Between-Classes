@@ -5,6 +5,68 @@ import XCTest
 final class FocusRunTests: XCTestCase {
     private let start = Date(timeIntervalSinceReferenceDate: 1_000)
 
+    func testTimerRingTracksCurrentPhaseWithNoProgressForUntimedWork() {
+        var run = makeRun(duration: 120)
+        XCTAssertEqual(run.progress(at: start), 0)
+        run.pause(at: start.addingTimeInterval(30))
+        XCTAssertEqual(run.progress(at: start.addingTimeInterval(300)), 0.25)
+        run.beginPhase(.breakTime, duration: 60, at: start.addingTimeInterval(310))
+        XCTAssertEqual(run.progress(at: start.addingTimeInterval(310)), 0)
+        XCTAssertEqual(run.progress(at: start.addingTimeInterval(390)), 1)
+        run.beginPhase(.work, duration: nil, at: start.addingTimeInterval(400))
+        XCTAssertNil(run.progress(at: start.addingTimeInterval(401)))
+    }
+
+    func testChooserOffersOnlyOpenWorkWithoutRepinningTheSelection() {
+        let assignment = Assignment(title: "Essay")
+        let first = AssignmentStep(assignmentID: assignment.id, title: "Topic", position: 0)
+        let second = AssignmentStep(assignmentID: assignment.id, title: "Sources", position: 1, estimatedMinutes: 15)
+        let done = AssignmentStep(assignmentID: assignment.id, title: "Read", position: 2)
+        done.completedAt = start
+        let unrelated = AssignmentStep(assignmentID: UUID(), title: "Other work", position: 0)
+        assignment.isPinned = true
+        assignment.isHighPriority = true
+        assignment.pinnedStepID = second.id
+        let choices = FocusTarget.choices(for: assignment, steps: [done, first, second, unrelated])
+        XCTAssertEqual(choices.map(\.title), ["Sources", "Topic", "Essay"])
+        XCTAssertEqual(choices.first?.suggestedMinutes, 15)
+        XCTAssertNil(choices.last?.stepID)
+        XCTAssertTrue(assignment.isPinned)
+        XCTAssertTrue(assignment.isHighPriority)
+        XCTAssertEqual(assignment.pinnedStepID, second.id)
+        assignment.completedAt = start
+        XCTAssertTrue(FocusTarget.choices(for: assignment, steps: [second]).isEmpty)
+    }
+
+    @MainActor
+    func testSwitchingTasksKeepsTheActiveRunUntilReview() async throws {
+        let domain = "FocusSwitchTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        defaults.set(false, forKey: "liveFocusActivity")
+        var original = makeRun(duration: 600)
+        original.initializeHistory(at: start)
+        try defaults.set(JSONEncoder().encode(original), forKey: "activeFocusSession")
+        let controller = FocusController(defaults: defaults)
+        let other = FocusTarget.work(for: Assignment(title: "New topic"))
+        controller.open(other)
+        XCTAssertEqual(controller.replacement, other)
+        XCTAssertEqual(controller.run, original)
+        controller.dismissReplacement()
+        XCTAssertEqual(controller.run, original)
+        let review = try XCTUnwrap(controller.freezeForRecap(
+            finishing: false, nextTarget: other, at: start.addingTimeInterval(120)
+        ))
+        XCTAssertEqual(review.activeSeconds, 120)
+        controller.closeReviewedRun(review)
+        controller.advanceAfterRecap(to: review.nextTarget)
+        XCTAssertNil(controller.run)
+        XCTAssertEqual(controller.target, other)
+        XCTAssertNil(controller.replacement)
+        XCTAssertTrue(controller.isPresented)
+        XCTAssertNil(defaults.data(forKey: "activeFocusSession"))
+    }
+
     func testPausedCountdownRestoresFromDiskAndResumesAtSameRemainingTime() throws {
         var run = makeRun(duration: 600)
         run.pause(at: start.addingTimeInterval(120))

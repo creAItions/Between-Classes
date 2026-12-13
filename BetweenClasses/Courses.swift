@@ -2,60 +2,89 @@ import SwiftData
 import SwiftUI
 
 struct CoursesView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Query(sort: \SchoolTerm.startDate, order: .reverse) private var terms: [SchoolTerm]
     @Query(sort: \Course.name) private var courses: [Course]
     @State private var addingCourse = false
     @State private var addingTerm = false
 
     var body: some View {
-        List {
-            if courses.isEmpty && terms.isEmpty {
-                ContentUnavailableView {
-                    Label("No courses yet", systemImage: "books.vertical")
-                } description: {
-                    Text("Add a course to organize its classes and assignments.")
-                } actions: {
-                    Button("Add course") { addingCourse = true }
-                }
-                .listRowBackground(Color.clear)
-            }
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                Text("Courses")
+                    .plannerHeading(.largeTitle, weight: .semibold)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.bottom, 12)
 
-            ForEach(terms) { term in
-                Section {
+                if courses.isEmpty && terms.isEmpty {
+                    ContentUnavailableView {
+                        Label("No courses yet", systemImage: "books.vertical")
+                    } description: {
+                        Text("Add a course to organize its classes and assignments.")
+                    } actions: {
+                        Button("Add course") { addingCourse = true }
+                            .buttonStyle(.borderedProminent)
+                            .foregroundStyle(PlannerStyle.accentText)
+                    }
+                }
+
+                ForEach(terms) { term in
+                    HStack {
+                        courseCaption(term.name)
+                        Spacer()
+                        NavigationLink {
+                            TermDetailView(term: term)
+                        } label: {
+                            Image(systemName: "slider.horizontal.3")
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Term settings for \(term.name)")
+                    }
+                    .padding(.top, 8)
                     ForEach(courses.filter { $0.termID == term.id }) { course in
                         courseLink(course)
                     }
-                    NavigationLink {
-                        TermDetailView(term: term)
-                    } label: {
-                        Label("Term settings", systemImage: "calendar")
-                    }
-                } header: {
-                    Text(term.name)
                 }
-            }
 
-            let termIDs = Set(terms.map(\.id))
-            let otherCourses = courses.filter { !($0.termID.map(termIDs.contains) ?? false) }
-            if !otherCourses.isEmpty {
-                Section(terms.isEmpty ? "All courses" : "No term") {
+                let termIDs = Set(terms.map(\.id))
+                let otherCourses = courses.filter { !($0.termID.map(termIDs.contains) ?? false) }
+                if !otherCourses.isEmpty {
+                    if !terms.isEmpty {
+                        courseCaption("No term").padding(.vertical, 14)
+                    }
                     ForEach(otherCourses) { course in
                         courseLink(course)
                     }
                 }
             }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .frame(maxWidth: 620, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
-        .scrollContentBackground(.hidden)
-        .background(PlannerStyle.background)
-        .navigationTitle("Courses")
+        .background(PlannerStyle.background.ignoresSafeArea())
+        .foregroundStyle(PlannerStyle.ink)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(PlannerStyle.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            if !typeSize.isAccessibilitySize {
+                ToolbarItem(placement: .topBarLeading) {
+                    Text(courses.count == 1 ? "1 course" : "\(courses.count) courses")
+                        .plannerFont(.subheadline, weight: .medium)
+                        .foregroundStyle(PlannerStyle.ink)
+                }
+            }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                DaybookAppearanceButton()
                 Menu {
                     Button("Add course", systemImage: "book.badge.plus") { addingCourse = true }
                     Button("Add term", systemImage: "calendar.badge.plus") { addingTerm = true }
                 } label: {
-                    Label("Add course or term", systemImage: "plus")
+                    DaybookAddLabel()
                 }
+                .accessibilityLabel("Add course or term")
             }
         }
         .sheet(isPresented: $addingCourse) {
@@ -70,18 +99,45 @@ struct CoursesView: View {
         NavigationLink {
             CourseDetailView(course: course)
         } label: {
-            HStack(spacing: 12) {
-                CourseMark(tintKey: course.tintKey, icon: course.icon)
-                    .accessibilityHidden(true)
+            HStack(spacing: 14) {
+                CourseMark(tintKey: course.tintKey, icon: course.icon, size: 21)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(course.name)
+                    Text(course.name).plannerFont(.headline)
                     if !course.section.isEmpty {
-                        Text(course.section).plannerFont(.subheadline).foregroundStyle(.secondary)
+                        Text(course.section).plannerFont(.subheadline).foregroundStyle(PlannerStyle.muted)
                     }
                 }
+                Spacer(minLength: 0)
+                courseChevron
             }
+            .padding(.vertical, 10)
+            .frame(minHeight: 62)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
         }
+        .buttonStyle(.plain)
+        .overlay(alignment: .top) { courseRule }
     }
+}
+
+@MainActor private var courseRule: some View {
+    Divider().overlay(PlannerStyle.rule)
+}
+
+@MainActor private var courseChevron: some View {
+    Image(systemName: "chevron.right")
+        .font(.footnote.weight(.medium))
+        .foregroundStyle(PlannerStyle.muted)
+        .accessibilityHidden(true)
+}
+
+@MainActor private func courseCaption(_ title: String) -> some View {
+    Text(title)
+        .tracking(1)
+        .plannerFont(.caption, weight: .semibold)
+        .textCase(.uppercase)
+        .foregroundStyle(PlannerStyle.muted)
+        .accessibilityAddTraits(.isHeader)
 }
 
 struct CourseDetailView: View {
@@ -104,71 +160,50 @@ struct CourseDetailView: View {
         }
     }
 
+    private var courseTerm: SchoolTerm? { terms.first { $0.id == course.termID } }
+
     var body: some View {
-        List {
-            Section {
-                HStack(spacing: 12) {
-                    CourseMark(tintKey: course.tintKey, icon: course.icon, size: 24)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(course.name).plannerFont(.headline)
-                        if !course.section.isEmpty { Text(course.section).foregroundStyle(.secondary) }
-                        if let term = terms.first(where: { $0.id == course.termID }) {
-                            Text(term.name).plannerFont(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                courseHeading
+                courseRule
+                scheduleLink
+                if !course.notes.isEmpty {
+                    Text(course.notes)
+                        .plannerFont(.subheadline)
+                        .foregroundStyle(PlannerStyle.muted)
+                        .textSelection(.enabled)
+                        .padding(.bottom, 8)
                 }
-                if !course.notes.isEmpty { Text(course.notes) }
-            }
 
-            Section {
-                NavigationLink {
-                    ScheduleView(courseID: course.id)
-                } label: {
-                    Label("Course schedule", systemImage: "calendar")
-                }
-                NavigationLink {
-                    CourseAssignmentsView(course: course)
-                } label: {
-                    Label("Course assignments", systemImage: "checklist")
-                }
-            }
+                CourseQuickAppearance(course: course)
+                coursework
+                meetingsSection
 
-            Section("Class meetings") {
-                ForEach(courseMeetings) { meeting in
-                    NavigationLink {
-                        MeetingSeriesView(meeting: meeting, course: course)
-                    } label: {
-                        HStack(spacing: 12) {
-                            CourseMark(tintKey: course.tintKey, icon: meeting.iconOverride ?? course.icon)
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(meeting.name)
-                                Text(meetingTimeLabel(meeting))
-                                    .plannerFont(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-                Button("Add class meeting", systemImage: "plus") { addingMeeting = true }
-            }
-
-            Section {
+                courseRule.padding(.top, 16)
                 Button("Delete course", role: .destructive) { confirmingDelete = true }
+                    .plannerFont(.subheadline)
+                    .foregroundStyle(PlannerStyle.urgency)
+                    .frame(minHeight: 48)
             }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .frame(maxWidth: 620, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
-        .scrollContentBackground(.hidden)
-        .background(PlannerStyle.background)
-        .navigationTitle("Course")
+        .background(PlannerStyle.background.ignoresSafeArea())
+        .foregroundStyle(PlannerStyle.ink)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(PlannerStyle.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Edit") { editingCourse = true } } }
         .sheet(isPresented: $editingCourse) {
             NavigationStack { CourseEditor(course: course) }
         }
         .sheet(isPresented: $addingMeeting) {
-            let term = terms.first { $0.id == course.termID }
-            NavigationStack { MeetingSeriesEditor(course: course, firstDate: term?.startDate, lastDate: term?.endDate) }
+            NavigationStack {
+                MeetingSeriesEditor(course: course, firstDate: courseTerm?.startDate, lastDate: courseTerm?.endDate)
+            }
         }
         .confirmationDialog("Delete this course?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete course", role: .destructive, action: deleteCourse)
@@ -176,6 +211,135 @@ struct CourseDetailView: View {
             Text("Its class meetings will be removed. Assignments will move to No course.")
         }
         .plannerSaveAlert(isPresented: $saveFailed)
+    }
+
+    private var courseHeading: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                let subtitle = [course.section, courseTerm?.name ?? ""].filter { !$0.isEmpty }
+                if !subtitle.isEmpty {
+                    Text(subtitle.joined(separator: " · "))
+                        .plannerFont(.subheadline, weight: .medium)
+                        .foregroundStyle(PlannerStyle.muted)
+                }
+                Text(course.name)
+                    .plannerHeading(.largeTitle, weight: .semibold)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Spacer(minLength: 0)
+            CourseMark(tintKey: course.tintKey, icon: course.icon, size: 24)
+        }
+        .padding(.bottom, 14)
+    }
+
+    private var scheduleTitle: String {
+        let calendar = Calendar.current
+        let weekdays = Set(courseMeetings.map(\.weekday))
+        let names = (0..<7).compactMap { offset -> String? in
+            let index = (calendar.firstWeekday - 1 + offset) % 7
+            return weekdays.contains(index + 1) ? calendar.shortWeekdaySymbols[index] : nil
+        }
+        return names.isEmpty ? "Course schedule" : names.joined(separator: " · ")
+    }
+
+    private var scheduleLink: some View {
+        NavigationLink {
+            ScheduleView(courseID: course.id)
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(scheduleTitle).plannerFont(.headline)
+                    TimelineView(.periodic(from: .now, by: 60)) { timeline in
+                        if let next = PlannerCalendar.nextClass(
+                            after: timeline.date, meetings: courseMeetings, exceptions: exceptions
+                        ) {
+                            let day = next.startsAt.formatted(.dateTime.month(.abbreviated).day())
+                            let time = next.startsAt.formatted(date: .omitted, time: .shortened)
+                            Text(["Next on \(day) at \(time)", next.location].filter { !$0.isEmpty }.joined(separator: " · "))
+                                .plannerFont(.subheadline)
+                                .foregroundStyle(PlannerStyle.muted)
+                        }
+                    }
+                }
+                Spacer()
+                courseChevron
+            }
+            .padding(.vertical, 14)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens the course schedule")
+    }
+
+    private var coursework: some View {
+        let open = orderedCoursework(for: course, in: assignments).filter { $0.completedAt == nil }
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("Coursework")
+                    .plannerHeading(.title2, weight: .semibold)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                NavigationLink {
+                    CourseAssignmentsView(course: course)
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("View all")
+                        courseChevron
+                    }
+                        .plannerFont(.subheadline, weight: .medium)
+                        .foregroundStyle(PlannerStyle.accent)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("View all course assignments")
+            }
+            if open.isEmpty {
+                Text("No open assignments")
+                    .plannerFont(.subheadline)
+                    .foregroundStyle(PlannerStyle.muted)
+            } else {
+                CourseWorkRows(course: course, assignments: Array(open.prefix(3)))
+            }
+        }
+        .padding(.top, 16)
+    }
+
+    private var meetingsSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Class meetings")
+                .plannerHeading(.title2, weight: .semibold)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.bottom, 8)
+            ForEach(courseMeetings) { meeting in
+                courseRule
+                NavigationLink {
+                    MeetingSeriesView(meeting: meeting, course: course)
+                } label: {
+                    HStack(spacing: 12) {
+                        CourseMark(tintKey: course.tintKey, icon: meeting.iconOverride ?? course.icon)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(meeting.name).plannerFont(.headline)
+                            Text(meetingTimeLabel(meeting))
+                                .plannerFont(.subheadline)
+                                .foregroundStyle(PlannerStyle.muted)
+                            if !meeting.location.isEmpty {
+                                Text(meeting.location).plannerFont(.subheadline).foregroundStyle(PlannerStyle.muted)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        courseChevron
+                    }
+                    .padding(.vertical, 12)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Button("Add class meeting", systemImage: "plus") { addingMeeting = true }
+                .plannerFont(.subheadline, weight: .medium)
+                .foregroundStyle(PlannerStyle.accent)
+                .frame(minHeight: 44)
+        }
+        .padding(.top, 20)
     }
 
     private func deleteCourse() {
@@ -192,49 +356,207 @@ struct CourseDetailView: View {
     }
 }
 
+private func orderedCoursework(for course: Course, in assignments: [Assignment]) -> [Assignment] {
+    assignments.filter { $0.courseID == course.id }.sorted {
+        if ($0.completedAt == nil) != ($1.completedAt == nil) { return $0.completedAt == nil }
+        let first = PlannerCalendar.deadline(for: $0) ?? .distantFuture
+        let second = PlannerCalendar.deadline(for: $1) ?? .distantFuture
+        return first == second ? $0.createdAt < $1.createdAt : first < second
+    }
+}
+
+private struct CourseWorkRows: View {
+    let course: Course
+    let assignments: [Assignment]
+    @Query private var steps: [AssignmentStep]
+
+    var body: some View {
+        let groupedSteps = Dictionary(grouping: steps, by: \.assignmentID)
+        ForEach(assignments) { assignment in
+            courseRule
+            NavigationLink {
+                AssignmentDetailView(assignment: assignment)
+            } label: {
+                AssignmentListRow(
+                    assignment: assignment, course: course, steps: groupedSteps[assignment.id] ?? [],
+                    now: .now, showsRelativeDeadline: true
+                )
+                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
 private struct CourseAssignmentsView: View {
     let course: Course
     @Query private var assignments: [Assignment]
 
-    private var courseAssignments: [Assignment] {
-        assignments.filter { $0.courseID == course.id }.sorted {
-            let first = PlannerCalendar.deadline(for: $0) ?? .distantFuture
-            let second = PlannerCalendar.deadline(for: $1) ?? .distantFuture
-            return first == second ? $0.createdAt < $1.createdAt : first < second
+    var body: some View {
+        let ordered = orderedCoursework(for: course, in: assignments)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                Text(course.name)
+                    .plannerHeading(.largeTitle, weight: .semibold)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.bottom, 16)
+                if ordered.isEmpty {
+                    ContentUnavailableView("No assignments", systemImage: "checklist")
+                } else {
+                    CourseWorkRows(course: course, assignments: ordered)
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: 620, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
+        .background(PlannerStyle.background.ignoresSafeArea())
+        .foregroundStyle(PlannerStyle.ink)
+        .navigationTitle("Course assignments")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct CourseQuickAppearance: View {
+    private enum PickerSheet: String, Identifiable {
+        case color, icon
+        var id: Self { self }
+    }
+
+    let course: Course
+    @Environment(\.modelContext) private var modelContext
+    @AppStorage(CourseColorLibrary.storageKey) private var savedColors = Data()
+    @State private var picker: PickerSheet?
+    @State private var saveFailed = false
+
+    private let columns = Array(repeating: GridItem(.flexible(minimum: 44), spacing: 0), count: 6)
+
+    private var colors: [String] {
+        var keys = ["lavender", "mint", "orange", "sky", "berry", "gold"]
+        if !keys.contains(course.tintKey) { keys[keys.count - 1] = course.tintKey }
+        return keys
+    }
+
+    private var symbols: [String] {
+        let available = Set(CourseIconLibrary.available.flatMap(\.entries).map(\.id))
+        let choices = ["book", "leaf", "sum", "atom", "flask", "pencil",
+                       "globe", "microscope", "function", "paintpalette", "music.note",
+                       "bubble.left.and.bubble.right", "books.vertical", "backpack"]
+        var symbols = Array(choices.filter(available.contains).prefix(12))
+        if !course.icon.isEmpty, available.contains(course.icon), !symbols.contains(course.icon) {
+            symbols = Array(symbols.prefix(11)) + [course.icon]
+        }
+        return symbols
     }
 
     var body: some View {
-        List(courseAssignments) { assignment in
-            NavigationLink {
-                AssignmentDetailView(assignment: assignment)
-            } label: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(assignment.title)
-                    Text(deadlineLabel(for: assignment))
-                        .plannerFont(.subheadline)
-                        .foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            pickerHeader("Course color", sheet: .color)
+            LazyVGrid(columns: columns, spacing: 0) {
+                ForEach(colors, id: \.self) { key in
+                    colorButton(key)
+                }
+            }
+            pickerHeader("Course icon", sheet: .icon)
+                .padding(.top, 8)
+            LazyVGrid(columns: columns, spacing: 0) {
+                ForEach(symbols, id: \.self) { symbol in
+                    iconButton(symbol)
                 }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(PlannerStyle.background)
-        .overlay {
-            if courseAssignments.isEmpty {
-                ContentUnavailableView("No assignments", systemImage: "checklist")
+        .sheet(item: $picker) { sheet in
+            NavigationStack {
+                switch sheet {
+                case .color: CourseColorPicker(selection: selection(\.tintKey), icon: course.icon)
+                case .icon: IconPicker(selection: selection(\.icon))
+                }
             }
         }
-        .navigationTitle(course.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .plannerSaveAlert(isPresented: $saveFailed)
     }
 
-    private func deadlineLabel(for assignment: Assignment) -> String {
-        if assignment.completedAt != nil { return "Done" }
-        guard let day = assignment.dueDate else { return "No due date" }
-        if assignment.dueHasTime {
-            return "Due \(day.formatted(date: .abbreviated, time: .shortened))"
+    private func pickerHeader(_ title: String, sheet: PickerSheet) -> some View {
+        HStack {
+            courseCaption(title)
+            Spacer()
+            Button {
+                picker = sheet
+            } label: {
+                HStack(spacing: 5) {
+                    Text("All").plannerFont(.subheadline, weight: .medium)
+                    courseChevron
+                }
+                .foregroundStyle(PlannerStyle.accent)
+                .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(sheet == .color ? "All colors and custom color wheel" : "All icons")
+            .accessibilityValue(sheet == .color
+                ? CourseColorLibrary.name(for: course.tintKey, saved: savedColors)
+                : CourseIconLibrary.title(for: course.icon))
         }
-        return "Due \(day.formatted(date: .abbreviated, time: .omitted))"
+    }
+
+    private func colorButton(_ key: String) -> some View {
+        let selected = course.tintKey == key
+        return Button {
+            selection(\.tintKey).wrappedValue = key
+        } label: {
+            Circle()
+                .fill(PlannerStyle.tint(key))
+                .frame(width: 30, height: 30)
+                .overlay {
+                    if selected {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(PlannerStyle.accentText)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(CourseColorLibrary.name(for: key, saved: savedColors))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func iconButton(_ symbol: String) -> some View {
+        let selected = course.icon == symbol
+        return Button {
+            selection(\.icon).wrappedValue = symbol
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 19, weight: selected ? .semibold : .regular))
+                .foregroundStyle(selected ? PlannerStyle.accent : PlannerStyle.ink)
+                .frame(width: 36, height: 36)
+                .background(selected ? PlannerStyle.surface : Color.clear, in: Circle())
+                .overlay(alignment: .bottomTrailing) {
+                    if selected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 12))
+                            .foregroundStyle(PlannerStyle.accent)
+                            .background(PlannerStyle.background, in: Circle())
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(CourseIconLibrary.title(for: symbol))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func selection(_ key: ReferenceWritableKeyPath<Course, String>) -> Binding<String> {
+        Binding(
+            get: { course[keyPath: key] },
+            set: { value in
+                guard course[keyPath: key] != value else { return }
+                course[keyPath: key] = value
+                saveFailed = !savePlannerChanges(modelContext)
+            }
+        )
     }
 }
 
@@ -271,10 +593,13 @@ private struct CourseEditor: View {
                     ForEach(terms) { Text($0.name).tag(Optional($0.id)) }
                 }
             }
+            .listRowBackground(PlannerStyle.surface)
             CourseAppearanceFields(tintKey: $tintKey, icon: $icon)
+                .listRowBackground(PlannerStyle.surface)
             Section("Notes") {
                 TextField("Room, syllabus, or other details", text: $notes, axis: .vertical)
             }
+            .listRowBackground(PlannerStyle.surface)
         }
         .scrollContentBackground(.hidden)
         .background(PlannerStyle.background)
@@ -319,9 +644,11 @@ private struct TermDetailView: View {
                     LabeledContent("End", value: date.formatted(date: .abbreviated, time: .omitted))
                 }
             }
+            .listRowBackground(PlannerStyle.surface)
             Section {
                 Button("Delete term", role: .destructive) { confirmingDelete = true }
             }
+            .listRowBackground(PlannerStyle.surface)
         }
         .scrollContentBackground(.hidden)
         .background(PlannerStyle.background)
@@ -365,12 +692,15 @@ private struct TermEditor: View {
 
     var body: some View {
         Form {
-            TextField("Term name", text: $name)
-            DatePicker("Start date", selection: $start, displayedComponents: .date)
-            Toggle("Set an end date", isOn: $hasEnd)
-            if hasEnd {
-                DatePicker("End date", selection: $end, in: Calendar.current.startOfDay(for: start)..., displayedComponents: .date)
+            Section {
+                TextField("Term name", text: $name)
+                DatePicker("Start date", selection: $start, displayedComponents: .date)
+                Toggle("Set an end date", isOn: $hasEnd)
+                if hasEnd {
+                    DatePicker("End date", selection: $end, in: Calendar.current.startOfDay(for: start)..., displayedComponents: .date)
+                }
             }
+            .listRowBackground(PlannerStyle.surface)
         }
         .scrollContentBackground(.hidden)
         .background(PlannerStyle.background)

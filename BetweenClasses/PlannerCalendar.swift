@@ -154,3 +154,26 @@ enum PlannerCalendar {
         return date
     }
 }
+
+extension PlannerCalendar {
+    static func nextClass(
+        after now: Date, meetings: [ClassMeeting], exceptions: [MeetingException],
+        calendar: Calendar = .current
+    ) -> ClassOccurrence? {
+        guard !meetings.isEmpty else { return nil }
+        // Cover one complete fortnight, including an alternating class later today.
+        for offset in 0...14 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: now) else { continue }
+            let classes = occurrences(on: day, meetings: meetings, exceptions: exceptions, calendar: calendar)
+            if let upcoming = classes.first(where: { $0.startsAt > now }) { return upcoming }
+        }
+        return nil
+    }
+}
+
+/// Reserve five minutes to get to class. Shorter gaps still allow manual timer setup.
+func suggestedFocusMinutes(before nextStart: Date?, now: Date) -> Int? {
+    guard let nextStart else { return 15 }
+    let freeSeconds = nextStart.timeIntervalSince(now) - 5 * 60
+    return [15, 10, 5].first { Double($0 * 60) <= freeSeconds }
+}

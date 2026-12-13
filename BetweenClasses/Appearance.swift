@@ -2,18 +2,18 @@ import SwiftUI
 import UIKit
 
 enum PlannerStyle {
-    private static let lightSurfaceRGB: UInt32 = 0xEFEADF
-    private static let darkSurfaceRGB: UInt32 = 0x302C25
+    private static let lightSurfaceRGB: UInt32 = 0xEEF1E6
+    private static let darkSurfaceRGB: UInt32 = 0x293A33
 
-    static let background = adaptive(0xFAF7EF, dark: 0x1D1D1B, highDark: 0x171715)
+    static let background = adaptive(0xFCFAF1, dark: 0x171E1B, highDark: 0x0F1512)
     static let surface = adaptive(lightSurfaceRGB, dark: darkSurfaceRGB)
-    static let ink = adaptive(0x211F1A, dark: 0xF4EEE1, highLight: 0x14120E, highDark: 0xFFF9ED)
-    static let muted = adaptive(0x625B50, dark: 0xBFB6A5, highLight: 0x4B453B, highDark: 0xDFD5C3)
-    static let rule = adaptive(0xDCD4C4, dark: 0x514B41, highLight: 0x948675, highDark: 0x827868)
-    static let strongRule = adaptive(0x9D907A, dark: 0x847967, highLight: 0x685D4C, highDark: 0xBDB19E)
-    static let accent = adaptive(0x233D72, dark: 0xB5C9FF, highLight: 0x172E5E, highDark: 0xCDDBFF)
-    static let accentText = adaptive(0xFFFDF7, dark: 0x161E31)
-    static let urgency = adaptive(0x963D30, dark: 0xF0AB98, highLight: 0x7E2B22, highDark: 0xFFC7B8)
+    static let ink = adaptive(0x192D26, dark: 0xF5F2E4, highLight: 0x101A16, highDark: 0xFFFDF6)
+    static let muted = adaptive(0x59655E, dark: 0xB1BFB7, highLight: 0x37443B, highDark: 0xE3EDE7)
+    static let rule = adaptive(0xD6D8CB, dark: 0x3D4A44, highLight: 0x849387, highDark: 0x829889)
+    static let strongRule = adaptive(0x88948A, dark: 0x80958B, highLight: 0x536258, highDark: 0xBBCBC3)
+    static let accent = adaptive(0x145641, dark: 0x9AE3C6, highLight: 0x0A3829, highDark: 0xC3F7E1)
+    static let accentText = adaptive(0xFFFEF5, dark: 0x132920)
+    static let urgency = adaptive(0xA33B22, dark: 0xFFAD91, highLight: 0x7E2B22, highDark: 0xFFC7B8)
 
     struct CourseColor: Identifiable {
         let id: String
@@ -109,6 +109,7 @@ enum PlannerAppearance: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
     @AppStorage("appearance") private var appearance = PlannerAppearance.system.rawValue
+    @AppStorage("showCampusIllustration") private var showIllustrations = true
     @AppStorage("liveFocusActivity") private var liveFocusActivity = true
     @AppStorage("weeklyGoalDays") private var weeklyGoalDays = 0
     @AppStorage("weeklyGoalMinutes") private var weeklyGoalMinutes = 0
@@ -153,6 +154,8 @@ struct SettingsView: View {
                         .foregroundStyle(PlannerStyle.ink)
                 }
                 .listRowBackground(PlannerStyle.surface)
+                Toggle("Planner illustrations", isOn: $showIllustrations)
+                    .listRowBackground(PlannerStyle.surface)
             }
             Section("Focus") {
                 Toggle("Timer on Lock Screen", isOn: $liveFocusActivity)
@@ -181,5 +184,44 @@ struct SettingsView: View {
         .background(PlannerStyle.background.ignoresSafeArea())
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct DaybookAddLabel: View {
+    var body: some View {
+        Image(systemName: "plus")
+            .font(.system(size: 18, weight: .semibold))
+            .foregroundStyle(PlannerStyle.accentText)
+            .frame(width: 33, height: 33)
+            .background(PlannerStyle.accent, in: Circle())
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+    }
+}
+
+struct DaybookAppearanceButton: View {
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage("appearance") private var appearance = PlannerAppearance.system.rawValue
+
+    var body: some View {
+        Button {
+            appearance = (scheme == .dark ? PlannerAppearance.light : .dark).rawValue
+        } label: {
+            Image(systemName: scheme == .dark ? "sun.max" : "moon")
+                .foregroundStyle(PlannerStyle.ink)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(scheme == .dark ? "Switch to light mode" : "Switch to dark mode")
+        .accessibilityHint("Choose System in Settings to follow your iPhone again.")
+    }
+}
+
+struct DaybookCampus: View {
+    var body: some View {
+        Image("DaybookCampus")
+            .resizable()
+            .scaledToFit()
+            .accessibilityHidden(true)
     }
 }

@@ -51,6 +51,11 @@ enum PlannerTypeface: String, CaseIterable, Identifiable {
         heading: Bool = false,
         originalDesign: Font.Design = .default
     ) -> Font {
+        // Original pairs the Daybook headlines with the system body face.
+        // A selected typeface still controls its own supported styles.
+        if self == .original && heading {
+            return Self.garamond.font(style, weight: weight ?? .semibold, heading: true, originalDesign: .serif)
+        }
         if let faces, heading || !displayOnly {
             let desiredWeight = weight ?? (style == .headline ? .semibold : .regular)
             if let name = faces.availableName(for: desiredWeight) {

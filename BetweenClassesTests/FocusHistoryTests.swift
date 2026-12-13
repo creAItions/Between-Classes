@@ -27,6 +27,9 @@ final class FocusHistoryTests: XCTestCase {
         XCTAssertEqual(recap.seconds, 101)
         XCTAssertEqual(recap.focusDays, 2)
         XCTAssertEqual(recap.studyDays, 3)
+        XCTAssertEqual(recap.dates.count, 7)
+        XCTAssertEqual(recap.dates.first, monday)
+        XCTAssertEqual(recap.loggedDays, Set([monday, tuesday]))
 
         let followingWeek = FocusWeekSummary(records: records, completedDates: completed, now: week.end, calendar: calendar)
         XCTAssertEqual(followingWeek.seconds, 120)

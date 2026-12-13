@@ -10,7 +10,12 @@ struct FocusShareButton: View {
             showingPreview = true
         } label: {
             Label("Share a focus card", systemImage: "square.and.arrow.up")
+                .frame(maxWidth: .infinity, minHeight: 26)
         }
+        .plannerFont(.body, weight: .semibold)
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .foregroundStyle(PlannerStyle.accentText)
         .sheet(isPresented: $showingPreview) {
             NavigationStack {
                 FocusSharePreview(record: record)
@@ -23,6 +28,9 @@ private struct FocusSharePreview: View {
     let record: FocusSessionRecord
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.plannerTypeface) private var typeface
+    @AppStorage("showCampusIllustration") private var showCampusIllustration = true
     @State private var includeDate = true
     @State private var includeCourse = false
     @State private var includeProgress = false
@@ -47,20 +55,32 @@ private struct FocusSharePreview: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: 18) {
+                Text("Share a focus card")
+                    .plannerHeading(.largeTitle, weight: .semibold)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+
                 preview
 
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Include on card")
-                        .plannerFont(.headline)
-                        .accessibilityAddTraits(.isHeader)
-                    Toggle("Session date", isOn: $includeDate)
+                VStack(alignment: .leading, spacing: 0) {
+                    Divider().overlay(PlannerStyle.rule)
+                    Toggle("Show date", isOn: $includeDate)
+                        .frame(minHeight: 50)
                     if courseName != nil {
-                        Toggle("Course name", isOn: $includeCourse)
+                        Divider().overlay(PlannerStyle.rule)
+                        Toggle("Show course", isOn: $includeCourse)
+                            .frame(minHeight: 50)
                     }
                     if record.finishedStep {
-                        Toggle("Step completed", isOn: $includeProgress)
+                        Divider().overlay(PlannerStyle.rule)
+                        Toggle("Show step completed", isOn: $includeProgress)
+                            .frame(minHeight: 50)
                     }
+                    Text("Assignment titles, step names and notes stay private.")
+                        .plannerFont(.footnote)
+                        .foregroundStyle(PlannerStyle.muted)
+                        .padding(.top, 8)
                 }
 
                 Button {
@@ -80,7 +100,6 @@ private struct FocusSharePreview: View {
         .plannerFont()
         .foregroundStyle(PlannerStyle.ink)
         .background(PlannerStyle.background.ignoresSafeArea())
-        .navigationTitle("Focus card")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -111,23 +130,31 @@ private struct FocusSharePreview: View {
         }
     }
 
+    // Both rendering paths use the same appearance and opt-in fields.
+    private var artwork: some View {
+        FocusExportCard(contents: contents, showCampus: showCampusIllustration)
+            .environment(\.colorScheme, colorScheme)
+            .environment(\.plannerTypeface, typeface)
+            .dynamicTypeSize(.large)
+    }
+
     private var preview: some View {
         GeometryReader { geometry in
             let scale = geometry.size.width / FocusExportCard.width
-            FocusExportCard(contents: contents)
+            artwork
                 .fixedSize()
                 .scaleEffect(scale, anchor: .topLeading)
                 .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
         }
         .aspectRatio(FocusExportCard.width / FocusExportCard.height, contentMode: .fit)
-        .frame(maxWidth: FocusExportCard.width)
-        .overlay { Rectangle().strokeBorder(PlannerStyle.strongRule) }
+        .frame(maxWidth: 290)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
 
     @MainActor
     private func prepareImage() {
-        let renderer = ImageRenderer(content: FocusExportCard(contents: contents))
+        let renderer = ImageRenderer(content: artwork)
         renderer.scale = 3
         renderer.isOpaque = true
         guard let image = renderer.uiImage else {
@@ -150,59 +177,52 @@ private struct FocusExportCard: View {
     static let height: CGFloat = 400
 
     let contents: FocusCardContents
-
-    private let paper = Color(red: 250 / 255, green: 247 / 255, blue: 239 / 255)
-    private let ink = Color(red: 33 / 255, green: 31 / 255, blue: 26 / 255)
-    private let muted = Color(red: 98 / 255, green: 91 / 255, blue: 80 / 255)
-    private let accent = Color(red: 35 / 255, green: 61 / 255, blue: 114 / 255)
+    let showCampus: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 6) {
             Text("Between Classes")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(ink)
+                .textCase(.uppercase)
+                .tracking(1.2)
+                .plannerFont(.subheadline, weight: .semibold)
+                .foregroundStyle(PlannerStyle.muted)
 
-            Rectangle()
-                .fill(accent.opacity(0.34))
-                .frame(height: 1)
-                .accessibilityHidden(true)
-
-            Spacer(minLength: 0)
-
-            Text("Focus session")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(muted)
+            Spacer(minLength: 12)
 
             Text(focusDurationLabel(contents.activeSeconds))
-                .font(.system(size: 62, design: .serif))
-                .foregroundStyle(ink)
+                .plannerHeading(.largeTitle, weight: .semibold)
                 .lineLimit(1)
-                .minimumScaleFactor(0.45)
-
-            if let courseName = contents.courseName {
-                Text(courseName)
-                    .font(.system(size: 21))
-                    .foregroundStyle(ink)
-                    .lineLimit(2)
-            }
-
-            if contents.finishedStep {
-                Label("Step completed", systemImage: "checkmark.circle")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(accent)
-            }
-
-            Spacer(minLength: 0)
+                .minimumScaleFactor(0.55)
+            Text(contents.courseName ?? "Focused time")
+                .plannerFont(.title2, weight: .semibold)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
 
             if let date = contents.date {
-                Text(date.formatted(date: .abbreviated, time: .omitted))
-                    .font(.system(size: 16))
-                    .foregroundStyle(muted)
+                Text(date, format: .dateTime.weekday(.wide).month(.wide).day())
+                    .plannerFont(.body)
+                    .foregroundStyle(PlannerStyle.muted)
+            }
+            if contents.finishedStep {
+                Label("Step completed", systemImage: "checkmark.circle")
+                    .plannerFont(.subheadline, weight: .medium)
+                    .foregroundStyle(PlannerStyle.accent)
+            }
+
+            Spacer(minLength: 10)
+            VStack(spacing: 0) {
+                if showCampus {
+                    DaybookCampus()
+                        .frame(maxWidth: 240, maxHeight: 126)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                Rectangle().fill(PlannerStyle.accent).frame(height: 1)
             }
         }
-        .padding(30)
+        .padding(24)
         .frame(width: Self.width, height: Self.height, alignment: .topLeading)
-        .background(paper)
+        .background(PlannerStyle.surface)
+        .foregroundStyle(PlannerStyle.ink)
         .accessibilityElement(children: .combine)
     }
 }

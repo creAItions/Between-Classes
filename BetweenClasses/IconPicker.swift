@@ -208,7 +208,7 @@ struct IconPicker: View {
 }
 
 @MainActor
-private enum CourseIconLibrary {
+enum CourseIconLibrary {
     struct Entry: Identifiable {
         let id: String
         let title: String

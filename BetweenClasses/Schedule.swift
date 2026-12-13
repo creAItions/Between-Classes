@@ -4,6 +4,7 @@ import SwiftUI
 struct ScheduleView: View {
     var courseID: UUID? = nil
     @Environment(\.calendar) private var calendar
+    @EnvironmentObject private var focus: FocusController
     @Query private var courses: [Course]
     @Query private var meetings: [ClassMeeting]
     @Query private var exceptions: [MeetingException]
@@ -13,6 +14,8 @@ struct ScheduleView: View {
     @State private var selectedDay = Date.now
     @State private var range: AgendaRange = .day
     @State private var choosingDate = false
+    @State private var addingAssignment = false
+    @State private var suggestedAssignment: Assignment?
 
     private enum AgendaRange: String, CaseIterable {
         case day = "Day"
@@ -29,41 +32,104 @@ struct ScheduleView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            weekControls
-            Divider().overlay(PlannerStyle.rule)
-            List {
-                ForEach(range == .day ? [selectedDay] : weekDays, id: \.self) { day in
-                    let items = agenda(on: day)
-                    Section {
-                        if items.isEmpty {
-                            Text("Nothing scheduled")
-                                .plannerFont(.subheadline)
-                                .foregroundStyle(PlannerStyle.muted)
-                                .listRowBackground(PlannerStyle.background)
-                        }
-                        ForEach(items) { item in
-                            row(for: item)
-                                .listRowBackground(PlannerStyle.background)
-                        }
-                    } header: {
-                        Text(day, format: .dateTime.weekday(.wide).month(.abbreviated).day())
-                            .plannerFont(.subheadline, weight: .semibold)
-                            .foregroundStyle(PlannerStyle.ink)
-                            .textCase(nil)
+        TimelineView(.everyMinute) { timeline in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    weekControls
+                    Divider().overlay(PlannerStyle.rule)
+                    ForEach(range == .day ? [selectedDay] : weekDays, id: \.self) { day in
+                        dayAgenda(on: day, now: timeline.date)
                     }
                 }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .frame(maxWidth: 580)
+                .frame(maxWidth: .infinity)
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
+            .onChange(of: calendar.startOfDay(for: timeline.date)) { previous, current in
+                if calendar.isDate(selectedDay, inSameDayAs: previous) { selectedDay = current }
+            }
         }
-        .background(PlannerStyle.background)
-        .navigationTitle(title)
+        .background(PlannerStyle.background.ignoresSafeArea())
+        .foregroundStyle(PlannerStyle.ink)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(PlannerStyle.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { choosingDate = true } label: {
-                    Label("Jump to date", systemImage: "calendar")
+            if courseID == nil {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Today") { selectedDay = .now; range = .day }
+                        .plannerFont(.subheadline, weight: .semibold)
                 }
+            }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if courseID != nil {
+                    Button("Today") { selectedDay = .now; range = .day }
+                }
+                Menu {
+                    Picker("Schedule range", selection: $range) {
+                        ForEach(AgendaRange.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(range.rawValue).plannerFont(.subheadline, weight: .medium)
+                        Image(systemName: "chevron.down").font(.caption)
+                    }
+                    .frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityLabel("Schedule range")
+                .accessibilityValue(range.rawValue)
+                if courseID == nil { DaybookAppearanceButton() }
+                Button { addingAssignment = true } label: { DaybookAddLabel() }
+                    .accessibilityLabel("Add assignment")
+            }
+        }
+        .sheet(isPresented: $addingAssignment) {
+            AssignmentEditorView(initialCourseID: courseID)
+        }
+        // The suggestion can disappear while the assignment is open, for example when class starts.
+        .navigationDestination(item: $suggestedAssignment) { assignment in
+            AssignmentDetailView(assignment: assignment)
+        }
+    }
+
+    @ViewBuilder
+    private func dayAgenda(on day: Date, now: Date) -> some View {
+        let items = timelineItems(on: day, now: now)
+        if range == .week {
+            Text(day, format: .dateTime.weekday(.wide).month(.abbreviated).day())
+                .plannerHeading(.title2, weight: .semibold)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 16)
+        }
+        if items.isEmpty {
+            Text("Nothing scheduled")
+                .plannerFont(.subheadline)
+                .foregroundStyle(PlannerStyle.muted)
+                .padding(.vertical, 16)
+        }
+        ForEach(items) { item in
+            row(for: item, first: item.id == items.first?.id, last: item.id == items.last?.id)
+        }
+    }
+
+    private var weekControls: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+                .plannerHeading(.largeTitle, weight: .semibold)
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 0) {
+                Button { choosingDate = true } label: {
+                    HStack(spacing: 5) {
+                        Text(selectedDay, format: .dateTime.weekday(.wide).month(.abbreviated).day().year())
+                            .plannerFont(.subheadline)
+                        Image(systemName: "chevron.down").font(.caption)
+                    }
+                    .foregroundStyle(PlannerStyle.muted)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityHint("Jump to date")
                 .popover(isPresented: $choosingDate) {
                     VStack(alignment: .trailing) {
                         Button("Done") { choosingDate = false }
@@ -74,49 +140,31 @@ struct ScheduleView: View {
                     .frame(idealWidth: 340)
                     .presentationCompactAdaptation(.popover)
                 }
-            }
-        }
-    }
-
-    private var weekControls: some View {
-        VStack(spacing: 12) {
-            HStack {
+                Spacer(minLength: 4)
                 Button { moveWeek(by: -1) } label: {
                     Image(systemName: "chevron.left").frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Previous week")
-
-                Text(selectedDay, format: .dateTime.month(.wide).year())
-                    .plannerHeading(.title3, weight: .semibold, originalDesign: .serif)
-                    .accessibilityAddTraits(.isHeader)
-
                 Button { moveWeek(by: 1) } label: {
                     Image(systemName: "chevron.right").frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Next week")
-
-                Spacer(minLength: 4)
-                Button("Today") { selectedDay = .now }
-                    .plannerFont(.subheadline, weight: .semibold)
-                    .frame(minHeight: 44)
             }
-
             ViewThatFits(in: .horizontal) {
                 dayStrip
-                ScrollView(.horizontal) { dayStrip }
+                ScrollViewReader { reader in
+                    ScrollView(.horizontal) { dayStrip }
+                        .onChange(of: selectedDay, initial: true) { _, day in
+                            reader.scrollTo(calendar.startOfDay(for: day), anchor: .center)
+                        }
+                }
             }
-
-            Picker("Schedule range", selection: $range) {
-                ForEach(AgendaRange.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 14)
+        .padding(.bottom, 12)
     }
 
     private var dayStrip: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             ForEach(weekDays, id: \.self) { day in
                 let isSelected = calendar.isDate(day, inSameDayAs: selectedDay)
                 let isToday = calendar.isDateInToday(day)
@@ -126,24 +174,24 @@ struct ScheduleView: View {
                 } label: {
                     VStack(spacing: 4) {
                         Text(day, format: .dateTime.weekday(.narrow))
-                            .font(.caption2)
+                            .plannerFont(.caption, weight: .medium)
+                            .foregroundStyle(isSelected || isToday ? PlannerStyle.accent : PlannerStyle.muted)
                         Text(day, format: .dateTime.day())
-                            .font(.subheadline.weight(isSelected ? .bold : .medium))
+                            .plannerFont(.subheadline, weight: isSelected || isToday ? .bold : .medium)
                             .monospacedDigit()
+                            .foregroundStyle(isSelected ? PlannerStyle.accentText : isToday ? PlannerStyle.accent : PlannerStyle.ink)
+                            .padding(4)
+                            .frame(minWidth: 32, minHeight: 32)
+                            .background(isSelected ? PlannerStyle.accent : Color.clear, in: Capsule())
                     }
-                    .foregroundStyle(isSelected || isToday ? PlannerStyle.accent : PlannerStyle.ink)
                     .fixedSize(horizontal: true, vertical: false)
-                    .frame(minWidth: 42, minHeight: 46)
-                    .frame(maxWidth: .infinity)
-                    .background {
-                        if isSelected {
-                            RoundedRectangle(cornerRadius: 8).fill(PlannerStyle.accent.opacity(0.12))
-                        }
-                    }
+                    .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).month().day()))
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .id(day)
             }
         }
     }
@@ -182,67 +230,132 @@ struct ScheduleView: View {
         }
     }
 
+    private func timelineItems(on day: Date, now: Date) -> [ScheduleItem] {
+        var items = agenda(on: day)
+        guard courseID == nil, range == .day, focus.run == nil,
+              calendar.isDate(day, inSameDayAs: now),
+              let yesterday = calendar.date(byAdding: .day, value: -1, to: day)
+        else { return items }
+
+        // Include overnight classes and study sessions without duplicating them on the agenda.
+        let conflicts = items + agenda(on: yesterday)
+        guard let end = ScheduleItem.gapEnd(at: now, among: conflicts),
+              let minutes = suggestedFocusMinutes(before: end, now: now)
+        else { return items }
+        let schedule = TodaySchedule(now: now, assignments: assignments, steps: steps, sessions: sessions)
+        guard let next = schedule.nextAction else { return items }
+        // The gap is separate from planned work, even if the suggested step has a later session.
+        let action = TodayAction(assignment: next.assignment, step: next.step, session: nil)
+        guard !schedule.isReadyToSubmit(action) else { return items }
+        let insertion = items.firstIndex { $0.startsAt > now } ?? items.endIndex
+        items.insert(.gap(now, end, minutes, action), at: insertion)
+        return items
+    }
+
     @ViewBuilder
-    private func row(for item: ScheduleItem) -> some View {
+    private func row(for item: ScheduleItem, first: Bool, last: Bool) -> some View {
         let course = courses.first { $0.id == item.courseID }
+        let tint = course.map { PlannerStyle.tint($0.tintKey) } ?? PlannerStyle.muted
+        let courseName = [course?.name, course?.section].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let rail = AgendaRail(item: item, tint: tint, first: first, last: last)
         switch item {
         case let .meeting(occurrence):
+            let meeting = occurrence.meeting
+            let name = course?.name ?? meeting.name
+            let type = meeting.name == "Class" || meeting.name == name ? "" : meeting.name
+            let end = occurrence.endsAt.formatted(date: .omitted, time: .shortened)
             NavigationLink {
                 MeetingDetailView(occurrence: occurrence)
             } label: {
                 ScheduleRow(
-                    time: occurrence.startsAt.formatted(date: .omitted, time: .shortened),
-                    title: occurrence.meeting.name,
-                    detail: [courseLabel(course), occurrence.location].filter { !$0.isEmpty }.joined(separator: " · "),
+                    title: name,
+                    details: [course?.section ?? "", type, occurrence.location, "Ends \(end)"],
                     tintKey: course?.tintKey,
-                    icon: occurrence.meeting.iconOverride ?? course?.icon ?? "calendar"
+                    icon: meeting.iconOverride ?? course?.icon ?? "calendar"
                 )
+                .modifier(rail)
             }
-        case let .deadline(assignment, deadline):
+            .buttonStyle(.plain)
+        case let .deadline(assignment, _):
+            let pending = assignment.completedAt == nil
             NavigationLink {
                 AssignmentDetailView(assignment: assignment)
             } label: {
                 ScheduleRow(
-                    time: assignment.dueHasTime ? deadline.formatted(date: .omitted, time: .shortened) : "Anytime",
                     title: assignment.title,
-                    detail: [assignment.completedAt == nil ? "Deadline" : "Completed", courseLabel(course)]
-                        .filter { !$0.isEmpty }.joined(separator: " · "),
+                    details: [courseName, pending ? "Due" : "Submitted", pending && assignment.isHighPriority ? "High priority" : ""],
                     tintKey: course?.tintKey,
-                    icon: course?.icon ?? "checklist"
+                    icon: pending ? "flag" : "checkmark.circle",
+                    urgent: pending
                 )
+                .modifier(rail)
             }
+            .buttonStyle(.plain)
         case let .study(session, assignment, step):
             NavigationLink {
                 StudySessionView(session: session, assignment: assignment, step: step)
             } label: {
                 ScheduleRow(
-                    time: session.scheduledAt.formatted(date: .omitted, time: .shortened),
                     title: step?.title ?? assignment.title,
-                    detail: [session.completedAt == nil ? "Study session" : "Session completed", courseLabel(course)]
-                        .filter { !$0.isEmpty }.joined(separator: " · "),
+                    details: [courseName, session.completedAt == nil ? "Study · \(session.durationMinutes) min" : "Session completed"],
                     tintKey: course?.tintKey,
-                    icon: course?.icon ?? "timer"
+                    icon: "timer"
                 )
+                .modifier(rail)
             }
+            .buttonStyle(.plain)
+        case let .gap(now, end, minutes, action):
+            let freeMinutes = Int(ceil(end.timeIntervalSince(now) / 60))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(focusDurationLabel(freeMinutes * 60)) free")
+                    .plannerHeading(.title, weight: .semibold)
+                    .foregroundStyle(PlannerStyle.accent)
+                Button {
+                    suggestedAssignment = action.assignment
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(action.step?.title ?? action.assignment.title)
+                            .plannerFont(.body, weight: .medium)
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
+                            .foregroundStyle(PlannerStyle.muted)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Button {
+                    focus.open(assignment: action.assignment, step: action.step)
+                    if let safeMinutes = suggestedFocusMinutes(before: end, now: .now) {
+                        focus.start(minutes: min(minutes, safeMinutes))
+                    }
+                } label: {
+                    Label("Focus for \(minutes) min", systemImage: "play.fill")
+                        .plannerFont(.subheadline, weight: .semibold)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 44)
+                        .background(PlannerStyle.accent, in: RoundedRectangle(cornerRadius: 10))
+                        .foregroundStyle(PlannerStyle.accentText)
+                }
+                .buttonStyle(.plain)
+            }
+            .modifier(rail)
         }
-    }
-
-    private func courseLabel(_ course: Course?) -> String {
-        guard let course else { return "" }
-        return course.section.isEmpty ? course.name : "\(course.name) · \(course.section)"
     }
 }
 
-private enum ScheduleItem: Identifiable {
+enum ScheduleItem: Identifiable {
     case meeting(ClassOccurrence)
     case deadline(Assignment, Date)
     case study(WorkSession, Assignment, AssignmentStep?)
+    case gap(Date, Date, Int, TodayAction)
 
     var id: String {
         switch self {
         case let .meeting(occurrence): "meeting:\(occurrence.id)"
         case let .deadline(assignment, _): "deadline:\(assignment.id)"
         case let .study(session, _, _): "study:\(session.id)"
+        case let .gap(_, _, _, action): "gap:\(action.id)"
         }
     }
 
@@ -251,6 +364,7 @@ private enum ScheduleItem: Identifiable {
         case let .meeting(occurrence): occurrence.startsAt
         case let .deadline(_, deadline): deadline
         case let .study(session, _, _): session.scheduledAt
+        case let .gap(start, _, _, _): start
         }
     }
 
@@ -258,29 +372,131 @@ private enum ScheduleItem: Identifiable {
         switch self {
         case let .meeting(occurrence): occurrence.meeting.courseID
         case let .deadline(assignment, _), let .study(_, assignment, _): assignment.courseID
+        case .gap: nil
         }
+    }
+
+    // A gap before class stops at an earlier commitment. A date-only deadline doesn't block work.
+    static func gapEnd(at now: Date, among items: [Self]) -> Date? {
+        var hasClassAhead = false
+        var boundary = Date.distantFuture
+        for item in items {
+            switch item {
+            case let .meeting(occurrence):
+                guard occurrence.endsAt > now else { continue }
+                guard occurrence.startsAt > now else { return nil }
+                hasClassAhead = true
+            case let .study(session, assignment, step):
+                guard session.isPending(for: assignment, step: step), session.endsAt > now else { continue }
+                guard session.scheduledAt > now else { return nil }
+            case let .deadline(assignment, deadline):
+                guard assignment.completedAt == nil, assignment.dueHasTime, deadline > now else { continue }
+            case .gap:
+                continue
+            }
+            boundary = min(boundary, item.startsAt)
+        }
+        return hasClassAhead ? boundary : nil
+    }
+}
+
+private struct AgendaRail: ViewModifier {
+    let item: ScheduleItem
+    let tint: Color
+    let first: Bool
+    let last: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .subheadline) private var timeWidth: CGFloat = 56
+
+    private var marker: Color {
+        if case .gap = item { return PlannerStyle.accent }
+        return tint
+    }
+
+    private var time: String {
+        if case let .deadline(assignment, _) = item, !assignment.dueHasTime { return "Anytime" }
+        return item.startsAt.formatted(date: .omitted, time: .shortened)
+    }
+
+    func body(content: Content) -> some View {
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 6) {
+                    if !first { Divider().overlay(PlannerStyle.rule) }
+                    Text(time).plannerFont(.headline).foregroundStyle(PlannerStyle.accent)
+                    content
+                }
+                .padding(.vertical, 10)
+            } else {
+                HStack(alignment: .top, spacing: 10) {
+                    clock
+                        .frame(width: timeWidth, alignment: .trailing)
+                        .padding(.top, 13)
+                    VStack(spacing: 4) {
+                        Rectangle().fill(first ? Color.clear : PlannerStyle.rule)
+                            .frame(width: 1, height: 13)
+                        if case .deadline = item {
+                            Circle().strokeBorder(marker, lineWidth: 2).frame(width: 10, height: 10)
+                        } else {
+                            Circle().fill(marker).frame(width: 10, height: 10)
+                        }
+                        Rectangle().fill(last ? Color.clear : PlannerStyle.rule).frame(width: 1)
+                    }
+                    .accessibilityHidden(true)
+                    content
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 12)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private var clock: some View {
+        let pieces = time.split(whereSeparator: \.isWhitespace)
+        let stacked = pieces.count == 2 && pieces[0].first?.isNumber == true
+        return VStack(alignment: .trailing, spacing: 2) {
+            Text(stacked ? String(pieces[0]) : time)
+                .plannerFont(.subheadline, weight: .semibold)
+                .monospacedDigit()
+                .minimumScaleFactor(0.82)
+            if stacked {
+                Text(String(pieces[1]))
+                    .plannerFont(.caption)
+                    .foregroundStyle(PlannerStyle.muted)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(time)
     }
 }
 
 private struct ScheduleRow: View {
-    let time: String
     let title: String
-    let detail: String
+    let details: [String]
     let tintKey: String?
     let icon: String
-    var body: some View {
-        TimelineRow(time: time) { description }
-    }
+    var urgent = false
 
-    private var description: some View {
-        HStack(alignment: .top, spacing: 9) {
-            CourseMark(tintKey: tintKey ?? "slate", icon: icon)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).plannerFont(.body, weight: .semibold).foregroundStyle(PlannerStyle.ink)
-                if !detail.isEmpty {
-                    Text(detail).plannerFont(.footnote).foregroundStyle(PlannerStyle.muted)
-                }
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .plannerFont(.body, weight: .semibold)
+                    .foregroundStyle(PlannerStyle.ink)
+                Text(details.filter { !$0.isEmpty }.joined(separator: " · "))
+                    .plannerFont(.footnote)
+                    .foregroundStyle(urgent ? PlannerStyle.urgency : PlannerStyle.muted)
+            }
+            Spacer(minLength: 0)
+            if urgent {
+                Image(systemName: icon)
+                    .foregroundStyle(PlannerStyle.urgency)
+                    .accessibilityHidden(true)
+            } else {
+                CourseMark(tintKey: tintKey ?? "slate", icon: icon)
             }
         }
     }

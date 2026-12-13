@@ -116,6 +116,7 @@ final class Assignment {
     var sourceURL: String
     var createdAt: Date = Date.now
     var completedAt: Date? = nil
+    var isHighPriority: Bool = false
     var isPinned: Bool = false
     var pinnedStepID: UUID? = nil
 

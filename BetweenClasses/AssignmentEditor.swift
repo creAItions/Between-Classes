@@ -9,6 +9,8 @@ struct AssignmentEditorView: View {
     @Query(sort: \Course.name) private var courses: [Course]
     @State private var title: String
     @State private var courseID: UUID?
+    @State private var firstStep = ""
+    @State private var isHighPriority: Bool
     @State private var hasDueDate: Bool
     @State private var dueDate: Date
     @State private var dueHasTime: Bool
@@ -26,6 +28,7 @@ struct AssignmentEditorView: View {
         self.assignment = assignment
         _title = State(initialValue: assignment?.title ?? initialTitle)
         _courseID = State(initialValue: assignment?.courseID ?? initialCourseID)
+        _isHighPriority = State(initialValue: assignment?.isHighPriority ?? false)
         _hasDueDate = State(initialValue: assignment?.dueDate != nil)
         _dueDate = State(initialValue: assignment?.dueDate ?? Date.now)
         _dueHasTime = State(initialValue: assignment?.dueHasTime ?? false)
@@ -44,6 +47,12 @@ struct AssignmentEditorView: View {
                         ForEach(courses, id: \.id) { course in
                             Text(courseTitle(course)).tag(Optional(course.id))
                         }
+                    }
+                    if assignment == nil {
+                        TextField("First step (optional)", text: $firstStep)
+                    }
+                    Toggle(isOn: $isHighPriority) {
+                        Label("High priority", systemImage: "flag")
                     }
                 }
                 .listRowBackground(PlannerStyle.surface)
@@ -118,20 +127,27 @@ struct AssignmentEditorView: View {
         let link = webAddress(sourceURL)?.absoluteString ?? ""
         if let assignment {
             assignment.title = trimmedTitle
+            assignment.isHighPriority = isHighPriority
             assignment.courseID = courseID
             assignment.dueDate = hasDueDate ? dueDate : nil
             assignment.dueHasTime = hasDueDate && dueHasTime
             assignment.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
             assignment.sourceURL = link
         } else {
-            context.insert(Assignment(
+            let newAssignment = Assignment(
                 title: trimmedTitle,
                 courseID: courseID,
                 dueDate: hasDueDate ? dueDate : nil,
                 dueHasTime: hasDueDate && dueHasTime,
                 notes: notes.trimmingCharacters(in: .whitespacesAndNewlines),
                 sourceURL: link
-            ))
+            )
+            newAssignment.isHighPriority = isHighPriority
+            context.insert(newAssignment)
+            let step = firstStep.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !step.isEmpty {
+                context.insert(AssignmentStep(assignmentID: newAssignment.id, title: step, position: 0))
+            }
         }
         do {
             try context.save()

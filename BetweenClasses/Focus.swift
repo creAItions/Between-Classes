@@ -9,6 +9,30 @@ struct FocusTarget: Codable, Equatable {
     let title: String
     let assignmentTitle: String
     let suggestedMinutes: Int
+
+    static func work(for assignment: Assignment, step: AssignmentStep? = nil, session: WorkSession? = nil) -> Self {
+        Self(
+            assignmentID: assignment.id,
+            stepID: step?.id,
+            workSessionID: session?.id,
+            title: step?.title ?? assignment.title,
+            assignmentTitle: assignment.title,
+            suggestedMinutes: session?.durationMinutes ?? step?.estimatedMinutes ?? 10
+        )
+    }
+
+    // Picking another task for focus should leave the student's pinned work and calendar intact.
+    static func choices(for assignment: Assignment, steps: [AssignmentStep]) -> [Self] {
+        guard assignment.completedAt == nil else { return [] }
+        let open = steps.filter { $0.assignmentID == assignment.id && $0.completedAt == nil }
+            .sorted { lhs, rhs in
+                let leftPinned = lhs.id == assignment.pinnedStepID
+                let rightPinned = rhs.id == assignment.pinnedStepID
+                if leftPinned != rightPinned { return leftPinned }
+                return lhs.position < rhs.position
+            }
+        return open.map { work(for: assignment, step: $0) } + [work(for: assignment)]
+    }
 }
 
 struct FocusRun: Codable, Equatable {
@@ -38,6 +62,11 @@ struct FocusRun: Codable, Equatable {
         let elapsed = elapsed(at: now)
         if let duration { return Int(ceil(max(0, duration - elapsed))) }
         return Int(elapsed)
+    }
+
+    func progress(at now: Date) -> Double? {
+        guard let duration, duration > 0 else { return nil }
+        return min(1, max(0, elapsed(at: now) / duration))
     }
 
     var endsAt: Date? {
@@ -119,15 +148,10 @@ final class FocusController: ObservableObject {
     }
 
     func open(assignment: Assignment, step: AssignmentStep? = nil, session: WorkSession? = nil) {
-        let requested = FocusTarget(
-            assignmentID: assignment.id,
-            stepID: step?.id,
-            workSessionID: session?.id,
-            title: step?.title ?? assignment.title,
-            assignmentTitle: assignment.title,
-            suggestedMinutes: session?.durationMinutes ?? step?.estimatedMinutes ?? 10
-        )
+        open(.work(for: assignment, step: step, session: session))
+    }
 
+    func open(_ requested: FocusTarget) {
         if let run {
             let sameWork = run.target.assignmentID == requested.assignmentID
                 && run.target.stepID == requested.stepID
@@ -327,6 +351,130 @@ final class FocusController: ObservableObject {
     }
 }
 
+struct FocusTargetPicker: View {
+    let onSelect: (FocusTarget) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Query(filter: #Predicate<Assignment> { $0.completedAt == nil }) private var assignments: [Assignment]
+    @Query(filter: #Predicate<AssignmentStep> { $0.completedAt == nil }) private var steps: [AssignmentStep]
+    @Query private var courses: [Course]
+
+    var body: some View {
+        let stepsByAssignment = Dictionary(grouping: steps, by: \.assignmentID)
+        NavigationStack {
+            List {
+                ForEach(orderedAssignments) { assignment in
+                    let choices = FocusTarget.choices(for: assignment, steps: stepsByAssignment[assignment.id] ?? [])
+                    if let next = choices.first {
+                        HStack(spacing: 6) {
+                            Button { select(next) } label: {
+                                row(for: assignment, target: next)
+                            }
+                            .buttonStyle(.plain)
+                            if choices.count > 1 {
+                                Menu {
+                                    ForEach(choices.dropFirst(), id: \.stepID) { choice in
+                                        Button(choice.stepID == nil ? "Whole assignment" : choice.title) {
+                                            select(choice)
+                                        }
+                                    }
+                                } label: {
+                                    Image(systemName: "ellipsis")
+                                        .frame(width: 44, height: 44)
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel("Other options for \(assignment.title)")
+                            }
+                        }
+                        .listRowBackground(PlannerStyle.background)
+                        .listRowSeparatorTint(PlannerStyle.rule)
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .overlay {
+                if assignments.isEmpty {
+                    ContentUnavailableView("No open assignments", systemImage: "checklist")
+                }
+            }
+            .background(PlannerStyle.background.ignoresSafeArea())
+            .navigationTitle("Choose a task")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
+        .plannerFont()
+    }
+
+    private var orderedAssignments: [Assignment] {
+        assignments.sorted {
+            if $0.isPinned != $1.isPinned { return $0.isPinned }
+            let lhs = PlannerCalendar.deadline(for: $0) ?? .distantFuture
+            let rhs = PlannerCalendar.deadline(for: $1) ?? .distantFuture
+            if lhs != rhs { return lhs < rhs }
+            if $0.isHighPriority != $1.isHighPriority { return $0.isHighPriority }
+            return $0.createdAt < $1.createdAt
+        }
+    }
+
+    private func row(for assignment: Assignment, target: FocusTarget) -> some View {
+        let course = courses.first { $0.id == assignment.courseID }
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            if let course {
+                CourseMark(tintKey: course.tintKey, icon: course.icon, size: 20)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(target.title)
+                        .plannerFont(.headline)
+                        .foregroundStyle(PlannerStyle.ink)
+                    if assignment.isHighPriority {
+                        Image(systemName: "flag.fill")
+                            .font(.caption)
+                            .foregroundStyle(PlannerStyle.urgency)
+                            .accessibilityLabel("High priority")
+                    }
+                }
+                if target.stepID != nil {
+                    Text(target.assignmentTitle).plannerFont(.subheadline)
+                }
+                if let course { Text(course.name).plannerFont(.footnote) }
+            }
+            .foregroundStyle(PlannerStyle.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let due = assignment.dueDate {
+                let status = PlannerCalendar.deadlineStatus(for: assignment)
+                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
+                    if assignment.dueHasTime { Text(due, style: .time) }
+                    if status == .overdue {
+                        Text("Overdue")
+                    } else {
+                        Text(due, format: .dateTime.month(.abbreviated).day())
+                    }
+                }
+                .plannerFont(.footnote, weight: .medium)
+                .foregroundStyle(status == .overdue || status == .dueToday ? PlannerStyle.urgency : PlannerStyle.muted)
+            }
+        }
+        .padding(.vertical, 6)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private func select(_ choice: FocusTarget) {
+        onSelect(choice)
+        dismiss()
+    }
+}
+
 struct FocusView: View {
     private enum RecapDismissal {
         case resume(FocusRecapDraft)
@@ -334,45 +482,72 @@ struct FocusView: View {
     }
 
     @EnvironmentObject private var focus: FocusController
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @AppStorage("showCampusIllustration") private var showCampusIllustration = true
+    @Query private var assignments: [Assignment]
+    @Query private var courses: [Course]
+    @Query private var meetings: [ClassMeeting]
+    @Query private var exceptions: [MeetingException]
     @State private var minutes = 10
     @State private var untimed = false
+    @State private var showingTargets = false
+    @State private var pickedTarget: FocusTarget?
     @State private var recap: FocusRecapDraft?
     @State private var recapDismissal: RecapDismissal?
-    @ScaledMetric(relativeTo: .largeTitle) private var countdownSize: CGFloat = 66
+    @ScaledMetric(relativeTo: .largeTitle) private var countdownSize: CGFloat = 50
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 24) {
-                    if let target = focus.target {
-                        header(target)
-                        if let run = focus.run {
-                            TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                                timer(run, now: timeline.date)
+            GeometryReader { geometry in
+                ScrollView {
+                    VStack(spacing: 22) {
+                        if let target = focus.target {
+                            header(target)
+                            if let run = focus.run {
+                                TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                                    timerFace(run, now: timeline.date)
+                                }
+                                nextClass
+                                Spacer(minLength: 0)
+                                controls(run)
+                            } else {
+                                sessionSetup
                             }
-                        } else {
-                            sessionSetup
                         }
                     }
+                    .frame(maxWidth: 400, minHeight: max(0, geometry.size.height - 48))
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 22)
+                    .padding(.top, 28)
+                    .padding(.bottom, 20)
                 }
-                .frame(maxWidth: 400)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 36)
             }
             .background(PlannerStyle.background.ignoresSafeArea())
             .foregroundStyle(PlannerStyle.ink)
-            .navigationTitle("Focus")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { focus.isPresented = false }
-                        .labelStyle(.iconOnly)
-                }
-                if focus.run != nil {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("End session") { presentRecap(finishing: false) }
+                    Button {
+                        focus.isPresented = false
+                    } label: {
+                        Label(focus.run == nil ? "Close" : "Minimize", systemImage: focus.run == nil ? "xmark" : "chevron.down")
+                            .labelStyle(.titleAndIcon)
                     }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Switch", systemImage: "arrow.left.arrow.right") { showingTargets = true }
+                        .labelStyle(.titleAndIcon)
+                        .accessibilityLabel("Switch task")
+                }
+            }
+            .sheet(isPresented: $showingTargets, onDismiss: {
+                if let pickedTarget {
+                    self.pickedTarget = nil
+                    focus.open(pickedTarget)
+                }
+            }) {
+                FocusTargetPicker { selected in
+                    pickedTarget = selected
                 }
             }
             .onChange(of: focus.target, initial: true) { _, target in
@@ -396,80 +571,188 @@ struct FocusView: View {
                     focus.dismissReplacement()
                     presentRecap(finishing: false, nextTarget: next)
                 }
-            } message: { _ in
-                Text("You can log the time you worked before opening the new task.")
+            } message: { next in
+                Text("You can log the time you worked before switching to \(next.title).")
             }
         }
     }
 
     private func header(_ target: FocusTarget) -> some View {
-        VStack(spacing: 6) {
-            Text(target.title)
-                .plannerHeading(.largeTitle, originalDesign: .serif)
-                .accessibilityAddTraits(.isHeader)
-            if target.stepID != nil {
-                Text(target.assignmentTitle).foregroundStyle(PlannerStyle.muted)
+        let courseID = assignments.first { $0.id == target.assignmentID }?.courseID
+        let course = courses.first { $0.id == courseID }
+        return VStack(spacing: 10) {
+            if focus.run == nil && showCampusIllustration && !typeSize.isAccessibilitySize {
+                StudioMotif()
+                    .padding(.bottom, 8)
             }
+            if let course {
+                HStack(spacing: 6) {
+                    CourseMark(tintKey: course.tintKey, icon: course.icon, size: 17)
+                    Text(course.name).plannerFont(.subheadline)
+                }
+            }
+            if target.stepID != nil {
+                Text(target.assignmentTitle)
+                    .tracking(1)
+                    .textCase(.uppercase)
+                    .plannerFont(.footnote, weight: .semibold)
+                    .foregroundStyle(PlannerStyle.muted)
+            }
+            Text(target.title)
+                .plannerHeading(.largeTitle, weight: .semibold, originalDesign: .serif)
+                .accessibilityAddTraits(.isHeader)
         }
         .multilineTextAlignment(.center)
     }
 
-    private var sessionSetup: some View {
-        VStack(spacing: 16) {
-            Toggle("Work without a timer", isOn: $untimed)
-            if !untimed {
-                Stepper("\(minutes) minutes", value: $minutes, in: 1...180)
-                HStack {
-                    Button("10 minutes") { minutes = 10 }
-                    Button("25 minutes") { minutes = 25 }
-                }
-                .buttonStyle(.bordered)
+    private var nextClass: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { timeline in
+            if let next = PlannerCalendar.nextClass(after: timeline.date, meetings: meetings, exceptions: exceptions) {
+                let course = courses.first { $0.id == next.meeting.courseID }
+                let today = Calendar.current.isDate(next.startsAt, inSameDayAs: timeline.date)
+                let time = next.startsAt.formatted(date: today ? .omitted : .abbreviated, time: .shortened)
+                Text("Next class · \(course?.name ?? next.meeting.name) · \(time)")
+                    .plannerFont(.subheadline)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(PlannerStyle.muted)
             }
-            Button("Start focus") { focus.start(minutes: untimed ? nil : minutes) }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .foregroundStyle(PlannerStyle.accentText)
         }
     }
 
-    private func timer(_ run: FocusRun, now: Date) -> some View {
+    private var sessionSetup: some View {
+        VStack(spacing: 18) {
+            Divider().overlay(PlannerStyle.rule)
+            Toggle("Work without a timer", isOn: $untimed)
+            if !untimed {
+                Stepper("\(minutes) minutes", value: $minutes, in: 1...180)
+                ViewThatFits(in: .horizontal) {
+                    HStack { minuteChoices }
+                    VStack { minuteChoices }
+                }
+            }
+            nextClass
+            Spacer(minLength: 0)
+            primaryButton(untimed ? "Start focus" : "Focus for \(minutes) min", icon: "play.fill") {
+                focus.start(minutes: untimed ? nil : minutes)
+            }
+        }
+    }
+
+    private var minuteChoices: some View {
+        ForEach([10, 15, 25], id: \.self) { value in
+            Button {
+                minutes = value
+            } label: {
+                Text("\(value) min")
+                    .plannerFont(.subheadline, weight: .semibold)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .foregroundStyle(minutes == value ? PlannerStyle.accentText : PlannerStyle.accent)
+                    .background(minutes == value ? PlannerStyle.accent : PlannerStyle.surface, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(minutes == value ? .isSelected : [])
+        }
+    }
+
+    private func timerFace(_ run: FocusRun, now: Date) -> some View {
         let seconds = run.seconds(at: now)
         let ended = run.hasEnded(at: now)
-        let label = run.phase == .breakTime ? "Break" : run.duration == nil ? "Time worked" : "Time remaining"
-        return VStack(spacing: 16) {
-            Text(ended ? (run.phase == .breakTime ? "Break finished" : "Time’s up") : label)
-                .foregroundStyle(PlannerStyle.muted)
+        let onBreak = run.phase == .breakTime
+        let paused = run.runningSince == nil
+        let status = ended ? (onBreak ? "Break finished" : "Time’s up")
+            : paused ? (onBreak ? "Break paused" : "Paused")
+            : onBreak ? "Break" : run.duration == nil ? "Time worked" : "Focusing"
+        let timeLabel = run.duration == nil ? "Time worked" : "Time remaining"
+        let digits = VStack(spacing: 4) {
             Text(clock(seconds))
-                .font(.system(size: countdownSize, weight: .regular, design: .monospaced))
-                .minimumScaleFactor(0.5)
+                .font(.system(size: countdownSize, weight: .medium).monospacedDigit())
+                .minimumScaleFactor(0.42)
                 .lineLimit(1)
-                .accessibilityLabel("\(seconds / 60) minutes, \(seconds % 60) seconds")
-                .accessibilityAddTraits(.updatesFrequently)
-
-            if !ended {
-                Button(run.runningSince == nil ? "Resume" : "Pause") { focus.togglePause() }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .foregroundStyle(PlannerStyle.accentText)
-            }
-
-            if run.phase == .breakTime {
-                Button("Back to focus") { focus.returnToWork() }
-                    .buttonStyle(.bordered)
-            } else if ended {
-                Button("Continue for 5 minutes") { focus.extendWork() }
-                    .buttonStyle(.bordered)
-                Button("Take a 5-minute break") { focus.takeBreak() }
-            }
-
-            Button(run.target.stepID == nil ? "Finish session" : "Finish step") {
-                presentRecap(finishing: true)
-            }
-            .buttonStyle(.bordered)
+            Text(status)
+                .plannerFont(.subheadline)
+                .foregroundStyle(PlannerStyle.muted)
         }
+        return VStack(spacing: 12) {
+            if typeSize.isAccessibilitySize {
+                digits
+                if let progress = run.progress(at: now) {
+                    ProgressView(value: progress)
+                }
+            } else {
+                Circle()
+                    .strokeBorder(PlannerStyle.rule.opacity(0.62), lineWidth: 6)
+                    .overlay {
+                        if let progress = run.progress(at: now), progress > 0 {
+                            Circle()
+                                .trim(from: 0, to: CGFloat(progress))
+                                .stroke(PlannerStyle.accent, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                                .padding(3)
+                                .rotationEffect(.degrees(-90))
+                        }
+                    }
+                    .overlay { digits.padding(.horizontal, 18) }
+                    .aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: 230)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(status == timeLabel ? status : "\(status), \(timeLabel)")
+        .accessibilityValue("\(seconds / 60) minutes, \(seconds % 60) seconds")
+        .accessibilityAddTraits(.updatesFrequently)
         .onChange(of: ended, initial: true) { _, isEnded in
             if isEnded && run.runningSince != nil { focus.refreshActivity() }
         }
+    }
+
+    private func controls(_ run: FocusRun) -> some View {
+        let ended = run.hasEnded(at: .now)
+        let paused = run.runningSince == nil
+        return VStack(spacing: 6) {
+            if !ended {
+                primaryButton(paused ? "Resume" : "Pause", icon: paused ? "play.fill" : "pause.fill") {
+                    focus.togglePause()
+                }
+            }
+            if run.phase == .breakTime {
+                secondaryButton("Back to focus") { focus.returnToWork() }
+            } else if ended {
+                primaryButton("Continue for 5 minutes", icon: "plus") { focus.extendWork() }
+                secondaryButton("Take a 5-minute break") { focus.takeBreak() }
+            }
+            if run.target.stepID != nil || run.target.workSessionID != nil {
+                secondaryButton(run.target.stepID == nil ? "Finish planned block" : "Finish step") {
+                    presentRecap(finishing: true)
+                }
+            }
+            secondaryButton("End session") { presentRecap(finishing: false) }
+                .accessibilityHint("Review and log focus time without marking the task done")
+        }
+        .plannerFont(.body, weight: .semibold)
+    }
+
+    private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .foregroundStyle(PlannerStyle.accent)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func primaryButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .plannerFont(.body, weight: .semibold)
+                .foregroundStyle(PlannerStyle.accentText)
+                .multilineTextAlignment(.center)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(PlannerStyle.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     private func presentRecap(finishing: Bool, nextTarget: FocusTarget? = nil) {
@@ -494,5 +777,40 @@ struct FocusView: View {
             return String(format: "%d:%02d:%02d", seconds / 3600, (seconds / 60) % 60, seconds % 60)
         }
         return String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    }
+}
+
+private struct StudioMotif: View {
+    var body: some View {
+        ZStack(alignment: .top) {
+            Circle()
+                .fill(Color(red: 1, green: 0.47, blue: 0.31))
+                .frame(width: 54, height: 54)
+            UnevenRoundedRectangle(bottomLeadingRadius: 30, bottomTrailingRadius: 30)
+                .fill(Color(red: 0.34, green: 0.23, blue: 0.69))
+                .frame(width: 70, height: 28)
+                .overlay(alignment: .leading) {
+                    UnevenRoundedRectangle(bottomLeadingRadius: 30)
+                        .fill(Color(red: 1, green: 0.78, blue: 0.21))
+                        .frame(width: 35)
+                }
+                .overlay(alignment: .trailing) {
+                    Circle().fill(PlannerStyle.background)
+                        .frame(width: 21, height: 21)
+                        .padding(.trailing, 11)
+                }
+                .offset(y: 27)
+            HStack(spacing: 3) {
+                ForEach(0..<10, id: \.self) { _ in
+                    Rectangle().fill(PlannerStyle.ink)
+                }
+            }
+            .frame(width: 63, height: 25)
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 25, topTrailingRadius: 25))
+            .offset(y: 55)
+        }
+        .frame(width: 70, height: 80, alignment: .top)
+        .rotationEffect(.degrees(8))
+        .accessibilityHidden(true)
     }
 }

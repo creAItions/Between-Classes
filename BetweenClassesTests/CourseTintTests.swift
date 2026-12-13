@@ -16,7 +16,7 @@ final class CourseTintTests: XCTestCase {
 
     func testCustomColorsMaintainContrastInBothAppearances() {
         let colors: [UInt32] = [0x000000, 0xFFFFFF, 0xFFFF00, 0x663BFF, 0x177941, 0x12335A, 0x808080]
-        let surfaces: [(color: UInt32, lighten: Bool)] = [(0xEFEADF, false), (0x302C25, true)]
+        let surfaces: [(color: UInt32, lighten: Bool)] = [(0xEEF1E6, false), (0x293A33, true)]
         for surface in surfaces {
             for color in colors {
                 for highContrast in [false, true] {
@@ -28,7 +28,7 @@ final class CourseTintTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(CourseTint.readableRGB(0x12335A, against: 0xEFEADF, lighten: false, highContrast: false), 0x12335A)
+        XCTAssertEqual(CourseTint.readableRGB(0x12335A, against: 0xEEF1E6, lighten: false, highContrast: false), 0x12335A)
     }
 
     private func relativeLuminance(_ color: UInt32) -> Double {

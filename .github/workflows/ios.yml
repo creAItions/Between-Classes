@@ -13,20 +13,15 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Build for the iPhone simulator
-        run: |
-          xcodebuild -version
-          xcodebuild -project BetweenClasses.xcodeproj -scheme BetweenClasses \
-            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
       - name: Select an iPhone simulator
         id: simulator
         shell: bash
         run: |
-          xcodebuild -project BetweenClasses.xcodeproj -scheme BetweenClasses -showdestinations
+          xcodebuild -version
           xcrun simctl list devices available
           destination=$(xcrun simctl list devices available --json | \
             python3 -c 'import json, sys; data = json.load(sys.stdin)["devices"]; print(next((device["udid"] for runtime, devices in data.items() if ".iOS-" in runtime for device in devices if device["name"].startswith("iPhone")), ""))')
@@ -34,9 +29,22 @@ jobs:
             echo "No iPhone simulator is available for this scheme."
             exit 1
           fi
+          xcrun simctl boot "$destination"
           echo "id=$destination" >> "$GITHUB_OUTPUT"
       - name: Build and test
         run: |
           xcodebuild -project BetweenClasses.xcodeproj -scheme BetweenClasses \
             -destination 'platform=iOS Simulator,id=${{ steps.simulator.outputs.id }}' \
+            -resultBundlePath "$RUNNER_TEMP/Planner.xcresult" \
             -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
+      - name: Export simulator review images
+        if: success() && github.ref == 'refs/heads/overhaul-of-design'
+        run: |
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Planner.xcresult" --output-path "$RUNNER_TEMP/review"
+      - name: Save simulator review images
+        if: success() && github.ref == 'refs/heads/overhaul-of-design'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Daybook-simulator
+          path: ${{ runner.temp }}/review/*.png
+          retention-days: 7
