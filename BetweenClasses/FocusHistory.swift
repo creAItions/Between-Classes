@@ -56,7 +56,7 @@ struct FocusWeekRecap: View {
     }
 }
 
-private struct FocusWeekDetail: View {
+struct FocusWeekDetail: View {
     let completedDates: [Date]
     let courses: [Course]
 

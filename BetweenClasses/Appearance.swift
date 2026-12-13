@@ -187,6 +187,25 @@ struct SettingsView: View {
     }
 }
 
+/// A full-width row keeps the date and counts readable at larger text sizes.
+/// iOS can constrain noninteractive toolbar labels to a single icon's width.
+struct DaybookActionBar<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: 0) {
+            content
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(PlannerStyle.ink)
+        .frame(minHeight: 44)
+        .padding(.horizontal, 20)
+        .frame(maxWidth: 580)
+        .frame(maxWidth: .infinity)
+        .background(PlannerStyle.background)
+    }
+}
+
 struct DaybookAddLabel: View {
     var body: some View {
         Image(systemName: "plus")

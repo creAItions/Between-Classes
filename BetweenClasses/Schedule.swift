@@ -55,33 +55,25 @@ struct ScheduleView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(PlannerStyle.background, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
+        .toolbar(courseID == nil ? .hidden : .visible, for: .navigationBar)
         .toolbar {
-            if courseID == nil {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Today") { selectedDay = .now; range = .day }
-                        .plannerFont(.subheadline, weight: .semibold)
+            if courseID != nil {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    todayButton
+                    rangeMenu
+                    addButton
                 }
             }
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if courseID != nil {
-                    Button("Today") { selectedDay = .now; range = .day }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if courseID == nil {
+                DaybookActionBar {
+                    todayButton
+                    Spacer(minLength: 4)
+                    rangeMenu
+                    DaybookAppearanceButton()
+                    addButton
                 }
-                Menu {
-                    Picker("Schedule range", selection: $range) {
-                        ForEach(AgendaRange.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(range.rawValue).plannerFont(.subheadline, weight: .medium)
-                        Image(systemName: "chevron.down").font(.caption)
-                    }
-                    .frame(minWidth: 44, minHeight: 44)
-                }
-                .accessibilityLabel("Schedule range")
-                .accessibilityValue(range.rawValue)
-                if courseID == nil { DaybookAppearanceButton() }
-                Button { addingAssignment = true } label: { DaybookAddLabel() }
-                    .accessibilityLabel("Add assignment")
             }
         }
         .sheet(isPresented: $addingAssignment) {
@@ -91,6 +83,40 @@ struct ScheduleView: View {
         .navigationDestination(item: $suggestedAssignment) { assignment in
             AssignmentDetailView(assignment: assignment)
         }
+    }
+
+    private var todayButton: some View {
+        Button {
+            selectedDay = .now
+            range = .day
+        } label: {
+            Text("Today")
+                .plannerFont(.subheadline, weight: .semibold)
+                .foregroundStyle(PlannerStyle.accent)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+    }
+
+    private var rangeMenu: some View {
+        Menu {
+            Picker("Schedule range", selection: $range) {
+                ForEach(AgendaRange.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(range.rawValue).plannerFont(.subheadline, weight: .medium)
+                Image(systemName: "chevron.down").font(.caption)
+            }
+            .frame(minWidth: 44, minHeight: 44)
+        }
+        .accessibilityLabel("Schedule range")
+        .accessibilityValue(range.rawValue)
+    }
+
+    private var addButton: some View {
+        Button { addingAssignment = true } label: { DaybookAddLabel() }
+            .accessibilityLabel("Add assignment")
     }
 
     @ViewBuilder

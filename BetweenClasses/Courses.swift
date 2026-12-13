@@ -2,7 +2,6 @@ import SwiftData
 import SwiftUI
 
 struct CoursesView: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Query(sort: \SchoolTerm.startDate, order: .reverse) private var terms: [SchoolTerm]
     @Query(sort: \Course.name) private var courses: [Course]
     @State private var addingCourse = false
@@ -66,17 +65,13 @@ struct CoursesView: View {
         .background(PlannerStyle.background.ignoresSafeArea())
         .foregroundStyle(PlannerStyle.ink)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(PlannerStyle.background, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbar {
-            if !typeSize.isAccessibilitySize {
-                ToolbarItem(placement: .topBarLeading) {
-                    Text(courses.count == 1 ? "1 course" : "\(courses.count) courses")
-                        .plannerFont(.subheadline, weight: .medium)
-                        .foregroundStyle(PlannerStyle.ink)
-                }
-            }
-            ToolbarItemGroup(placement: .topBarTrailing) {
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            DaybookActionBar {
+                Text(courses.count == 1 ? "1 course" : "\(courses.count) courses")
+                    .plannerFont(.subheadline, weight: .medium)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
                 DaybookAppearanceButton()
                 Menu {
                     Button("Add course", systemImage: "book.badge.plus") { addingCourse = true }

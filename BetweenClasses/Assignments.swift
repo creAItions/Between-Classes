@@ -104,14 +104,13 @@ struct AssignmentsView: View {
         }
         .background(PlannerStyle.background.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(PlannerStyle.background, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            DaybookActionBar {
                 Text("\(assignments.filter { $0.completedAt == nil }.count) open")
                     .plannerFont(.subheadline, weight: .medium)
-                    .foregroundStyle(PlannerStyle.ink)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
                 Menu {
                     Picker("Group assignments", selection: $grouping) {
                         ForEach(Grouping.allCases, id: \.self) { option in
@@ -121,20 +120,13 @@ struct AssignmentsView: View {
                 } label: {
                     Image(systemName: "line.3.horizontal.decrease")
                         .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Group assignments")
                 .accessibilityValue(grouping.rawValue)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
                 DaybookAppearanceButton()
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    isAddingAssignment = true
-                } label: {
-                    DaybookAddLabel()
-                }
-                .accessibilityLabel("Add assignment")
+                Button { isAddingAssignment = true } label: { DaybookAddLabel() }
+                    .accessibilityLabel("Add assignment")
             }
         }
         .sheet(isPresented: $isAddingAssignment) {

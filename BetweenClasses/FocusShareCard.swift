@@ -24,7 +24,7 @@ struct FocusShareButton: View {
     }
 }
 
-private struct FocusSharePreview: View {
+struct FocusSharePreview: View {
     let record: FocusSessionRecord
 
     @Environment(\.dismiss) private var dismiss

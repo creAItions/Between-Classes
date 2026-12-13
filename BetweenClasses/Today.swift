@@ -55,7 +55,7 @@ struct TodayView: View {
         let missed = schedule.missedAction
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                masthead(now)
+                masthead
                 if let next { nextClassRow(next, now: now) }
                 if let action {
                     coursework(action, schedule: schedule, next: next)
@@ -77,15 +77,12 @@ struct TodayView: View {
             .frame(maxWidth: 580)
             .frame(maxWidth: .infinity)
         }
-    }
-
-    private func masthead(_ date: Date) -> some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
+        .safeAreaInset(edge: .top, spacing: 0) {
+            DaybookActionBar {
                 ViewThatFits(in: .horizontal) {
-                    Text(date, format: .dateTime.weekday(.wide).month(.wide).day())
+                    Text(now, format: .dateTime.weekday(.wide).month(.wide).day())
                         .fixedSize(horizontal: true, vertical: false)
-                    Text(date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
+                    Text(now, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
                 }
                 .plannerFont(.subheadline, weight: .medium)
                 Spacer(minLength: 4)
@@ -101,7 +98,11 @@ struct TodayView: View {
                 Button { showingAdd = true } label: { DaybookAddLabel() }
                     .accessibilityLabel("Add assignment")
             }
-            .buttonStyle(.plain)
+        }
+    }
+
+    private var masthead: some View {
+        VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text("Today")
                     .modifier(DaybookTitle())

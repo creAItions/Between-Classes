@@ -37,7 +37,12 @@ final class PlannerRenderingTests: XCTestCase {
         context.insert(thesis)
         context.insert(Assignment(title: "Lab report", courseID: bio.id, dueDate: now.addingTimeInterval(5 * 3600), dueHasTime: true))
         context.insert(Assignment(title: "Problem set 4", courseID: math.id, dueDate: calendar.date(byAdding: .day, value: 1, to: now)))
-        context.insert(FocusSessionRecord(id: UUID(), startedAt: now.addingTimeInterval(-1500), endedAt: now, activeSeconds: 1500, courseID: bio.id, courseName: bio.name))
+        let record = FocusSessionRecord(
+            id: UUID(), startedAt: now.addingTimeInterval(-1500), endedAt: now,
+            activeSeconds: 1500, courseID: bio.id, courseName: bio.name,
+            assignmentTitle: "Cell diagrams", stepTitle: "Label the nucleus", finishedStep: true
+        )
+        context.insert(record)
         try context.save()
         let domain = "PlannerRenderingTests.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
@@ -71,6 +76,10 @@ final class PlannerRenderingTests: XCTestCase {
         try await capture(PlannerRootView(initialTab: .courses), name: "Courses")
         try await capture(NavigationStack { AssignmentDetailView(assignment: essay) }, name: "Assignment-detail")
         try await capture(NavigationStack { CourseDetailView(course: bio) }, name: "Course-detail")
+        try await capture(NavigationStack { FocusWeekDetail(completedDates: [], courses: [bio, lit, math]) }, name: "Recap")
+        try await capture(NavigationStack { FocusHistoryView() }, name: "History")
+        try await capture(NavigationStack { FocusSharePreview(record: record) }, name: "Share-card", dark: true)
+        try await capture(PlannerRootView(initialTab: .assignments).dynamicTypeSize(.accessibility1), name: "Assignments-Large")
         focus.open(assignment: essay, step: thesis)
         focus.isPresented = false
         try await capture(FocusView(), name: "Focus")
