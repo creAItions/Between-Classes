@@ -31,11 +31,12 @@ enum ScheduleRowParser {
         }
     }
 
-    private static let clock = #"([0-9]{1,2})(?:\s*:\s*([0-9]{2}))?(?:\s*([AP])\.?\s*M\.?)?"#
+    private static let clock = #"([0-9]{1,2})(?:\s*:\s*([0-9]{2}))?(?:\s*([AP])(?:\.?\s*M\.?|\b))?"#
     private static let timeRange = try! NSRegularExpression(
         pattern: #"(?i)(?<![\d:])"# + clock + #"\s*(?:-|to)\s*"# + clock + #"(?![\d:])"#
     )
     private static let dayToken = #"Su(?:n(?:day)?)?|Mo(?:n(?:day)?)?|Tu(?:e(?:s(?:day)?)?)?|We(?:d(?:nesday)?)?|Th(?:u(?:rs?(?:day)?)?)?|Fr(?:i(?:day)?)?|Sa(?:t(?:urday)?)?|[UMTWRFS]"#
+    private static let writtenDayRange = #"(?i)\b("# + dayToken + #")\s+(?:through|thru|to)\s+("# + dayToken + #")\b"#
     private static let dayMatcher = try! NSRegularExpression(pattern: "(?i)" + dayToken)
     private static let dayList: NSRegularExpression = {
         // Limit compact combinations to ordered weekdays. Otherwise "West" could
@@ -106,6 +107,10 @@ enum ScheduleRowParser {
               draft.courseName.range(of: #"(?i)^(?:course|time|days?|class|period\s*\d*|start|end|lunch|break|hours)$"#, options: .regularExpression) == nil
         else { return nil }
         draft.location = right.replacingOccurrences(of: #"(?i)^location\s*:?\s*"#, with: "", options: .regularExpression)
+        if text.range(of: #"(?i)\b(?:every other|alternating|biweekly|week [AB]|[AB] weeks?|A/B)\b"#,
+                      options: .regularExpression) != nil {
+            draft.warning = "This may rotate. Import only if it meets every week."
+        }
         if draft.warning == nil && source.confidence < 0.7 {
             draft.warning = "Some text was hard to read. Compare it with the original."
         }
@@ -135,6 +140,7 @@ enum ScheduleRowParser {
     }
 
     private static func days(in text: inout String, last: Bool) -> Set<Int> {
+        text = text.replacingOccurrences(of: writtenDayRange, with: "$1-$2", options: .regularExpression)
         let matches = dayList.matches(in: text, range: NSRange(text.startIndex..., in: text))
         guard let match = last ? matches.last : matches.first, let span = Range(match.range, in: text) else { return [] }
         // A single letter inside a room or course name is not a day code.

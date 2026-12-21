@@ -87,6 +87,17 @@ final class ScheduleRowParserTests: XCTestCase {
         }
     }
 
+    func testWrittenWeekdayRangesAndShortClocks() throws {
+        for days in ["Monday through Friday", "Mon thru Fri", "M to F"] {
+            let row = try parse("US History \(days) 9a–10a Room 3")
+            XCTAssertEqual(row.courseName, "US History")
+            XCTAssertEqual(row.weekdays, [2, 3, 4, 5, 6])
+            XCTAssertEqual(row.startMinute, 540)
+            XCTAssertEqual(row.endMinute, 600)
+        }
+        XCTAssertFalse(try parse("Biology Week A Wed 2p–3p").isReady)
+    }
+
     func testIgnoresHeadersStudentDetailsAndSectionNumbers() {
         let nonCourses = ["Name | Days | Room", "Student ID 1234567", "Fall 2026-2027",
                           "BIO 111-02", "Advisor office hours MW 12:30-2:00 PM", "example@school.edu"]

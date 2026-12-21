@@ -53,20 +53,26 @@ final class ScheduleReaderTests: XCTestCase {
 
     @MainActor
     func testPrintedPhotoThroughVision() async throws {
-        let rect = CGRect(x: 0, y: 0, width: 1100, height: 300)
+        let rect = CGRect(x: 0, y: 0, width: 1900, height: 300)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let photo = UIGraphicsImageRenderer(bounds: rect, format: format).pngData { context in
             UIColor.white.setFill()
             context.fill(rect)
-            ("Biology" as NSString).draw(at: CGPoint(x: 80, y: 60), withAttributes: [
-                .font: UIFont.systemFont(ofSize: 90), .foregroundColor: UIColor.black
+            ("Biology   Monday   9:00 AM - 9:50 AM   Room 204" as NSString).draw(at: CGPoint(x: 60, y: 90), withAttributes: [
+                .font: UIFont.systemFont(ofSize: 68), .foregroundColor: UIColor.black
             ])
         }
         do {
             let scan = try await ScheduleReader.readPhoto(photo)
             XCTAssertEqual(scan.previews.count, 1)
-            XCTAssertTrue(scan.lines.contains { $0.text.localizedCaseInsensitiveContains("Biology") })
+            let draft = await ScheduleImportDraft.make(from: scan)
+            let row = try XCTUnwrap(draft.rows.first)
+            XCTAssertEqual(row.courseName, "Biology")
+            XCTAssertEqual(row.weekdays, [2])
+            XCTAssertEqual(row.startMinute, 540)
+            XCTAssertEqual(row.endMinute, 590)
+            XCTAssertEqual(row.location, "Room 204")
         } catch ScheduleReader.ReadError.recognitionFailed {
             #if targetEnvironment(simulator)
             throw XCTSkip("Vision text recognition is unavailable on this simulator.")

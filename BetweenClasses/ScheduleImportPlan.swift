@@ -91,12 +91,19 @@ struct ScheduleImportPlan {
                 }
                 let pending = additions.filter { $0.weekday == day && $0.start < end && start < $0.end }
                 // Keep a student's existing room, meeting label and exceptions when they scan again.
-                if overlaps.contains(where: {
+                let matching = overlaps.filter {
                     $0.courseID == id && $0.weekday == day && $0.intervalWeeks == 1
                         && $0.startMinute == start && $0.endMinute == end
-                }) || pending.contains(where: { $0.course == key && $0.start == start && $0.end == end }) {
+                }
+                if matching.contains(where: { Self.covers($0, first: first, last: last, calendar: calendar) })
+                    || pending.contains(where: { $0.course == key && $0.start == start && $0.end == end }) {
                     duplicateCount += 1
                     continue
+                }
+                if !matching.isEmpty {
+                    conflicts.insert(row.id)
+                    errorMessage = "Part of this date range is already saved for \(row.courseName). Edit the dates or leave this row out."
+                    return
                 }
                 if !overlaps.isEmpty || !pending.isEmpty {
                     conflicts.insert(row.id)
@@ -110,6 +117,18 @@ struct ScheduleImportPlan {
     private static func nextDay(_ weekday: Int, from day: Date, calendar: Calendar) -> Date {
         let offset = (weekday - calendar.component(.weekday, from: day) + 7) % 7
         return calendar.date(byAdding: .day, value: offset, to: day) ?? .distantFuture
+    }
+
+    private static func covers(_ meeting: ClassMeeting, first: Date, last: Date?, calendar: Calendar) -> Bool {
+        let day = meeting.weekday
+        guard calendar.startOfDay(for: meeting.firstDate) <= nextDay(day, from: first, calendar: calendar) else {
+            return false
+        }
+        guard let until = meeting.lastDate else { return true }
+        guard let last else { return false }
+        let offset = (calendar.component(.weekday, from: last) - day + 7) % 7
+        guard let finalMeeting = calendar.date(byAdding: .day, value: -offset, to: last) else { return false }
+        return calendar.startOfDay(for: until) >= finalMeeting
     }
 
     private static func overlaps(_ meeting: ClassMeeting, day: Int, start: Int, end: Int,

@@ -113,7 +113,14 @@ enum ScheduleReader {
         let scale = recognitionSize / max(size.width, size.height)
         guard scale.isFinite, scale > 0 else { throw ReadError.badPDF }
         let rect = CGRect(x: 0, y: 0, width: ceil(size.width * scale), height: ceil(size.height * scale))
-        let transform = ref.getDrawingTransform(.cropBox, rect: rect, rotate: 0, preserveAspectRatio: true)
+        // Some PDF producers omit the print-scaling option. Core Graphics can
+        // then center the original page without enlarging it. Normalize the crop
+        // and rotation at page size, then scale both the pixels and the text.
+        let normalizedPage = ref.getDrawingTransform(.cropBox, rect: CGRect(origin: .zero, size: size),
+                                                    rotate: 0, preserveAspectRatio: true)
+        let transform = normalizedPage.concatenating(CGAffineTransform(
+            scaleX: rect.width / size.width, y: rect.height / size.height
+        ))
 
         // A scanned table may have a selectable header or footer. Prefer PDFKit
         // only if the text layer itself contains plausible schedule times.

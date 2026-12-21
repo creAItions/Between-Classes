@@ -113,6 +113,21 @@ final class ScheduleImportPlanTests: XCTestCase {
         XCTAssertEqual(following.conflicts, [later.id])
     }
 
+    func testPartiallyCoveredDatesAreNotSilentlyDropped() {
+        let course = Course(name: "Biology")
+        let existing = ClassMeeting(courseID: course.id, name: "Class", weekday: 2, startMinute: 540,
+                                    endMinute: 590, firstDate: monday, lastDate: day(7))
+        let bio = row("Biology")
+        let covered = ScheduleImportPlan(rows: [bio], term: ImportTerm(start: monday, end: day(13)),
+                                         courses: [course], meetings: [existing])
+        XCTAssertEqual(covered.duplicateCount, 1)
+        let longer = ScheduleImportPlan(rows: [bio], term: ImportTerm(start: monday, end: day(14)),
+                                        courses: [course], meetings: [existing])
+        XCTAssertEqual(longer.duplicateCount, 0)
+        XCTAssertEqual(longer.conflicts, [bio.id])
+        XCTAssertNotNil(longer.errorMessage)
+    }
+
     func testInvalidRangesAreBlocked() {
         for term in [ImportTerm(start: monday, end: day(-1)), ImportTerm(start: monday, end: day(1))] {
             let plan = ScheduleImportPlan(rows: [row("Lab", [4])], term: term, courses: [], meetings: [])
