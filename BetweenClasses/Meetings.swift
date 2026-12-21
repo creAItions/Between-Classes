@@ -11,14 +11,14 @@ func meetingTimeLabel(_ meeting: ClassMeeting) -> String {
     return "\(weekday) · \(start)–\(end)\(repeatLabel)"
 }
 
-private func meetingEditorTime(_ minute: Int) -> Date {
+func meetingEditorTime(_ minute: Int) -> Date {
     let calendar = Calendar.current
     let normalized = min(max(0, minute), 1440) % 1440
     let reference = Date(timeIntervalSinceReferenceDate: 0)
     return calendar.date(bySettingHour: normalized / 60, minute: normalized % 60, second: 0, of: reference) ?? reference
 }
 
-private func meetingMinute(_ date: Date) -> Int {
+func meetingMinute(_ date: Date) -> Int {
     let values = Calendar.current.dateComponents([.hour, .minute], from: date)
     return (values.hour ?? 0) * 60 + (values.minute ?? 0)
 }

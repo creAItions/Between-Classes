@@ -9,6 +9,18 @@ Between Classes is an iPhone planner for high school and college students. It pu
 
 The app uses SwiftUI and on-device SwiftData. It has System, Light, and Dark appearance, an optional focus timer, and a way to recover missed work sessions. These features help students get started and return after an interruption.
 
+## Import a class schedule
+
+Open **Courses → + → Import schedule** or use **Import schedule** on an empty Today screen. Scan a paper schedule on an iPhone, choose a photo or screenshot, or open a PDF. Camera scans and PDFs can contain up to eight pages. The app uses VisionKit, Vision and PDFKit on the device. The source pages and recognized lines stay in memory during review. Only confirmed planner records are saved.
+
+Start with a printed English list or table with one class per row, including a name, meeting days and a time range. Try the [example PDF](BetweenClassesTests/ExampleSchedule.pdf). It has three courses and nine weekly meetings, including a Wednesday lab.
+
+1. Compare the draft with **Original**. Check the dates and choose a term if you have one. Dates default to today with no end unless the source has a clear labeled term range.
+2. Tap a meeting to check its original text, change its details and confirm. Deselect rows you want to skip and add any missing meetings.
+3. Tap **Add to my schedule**. The preview flags overlaps and skips duplicate weekly meetings for the same course and section in the chosen term.
+
+This first version imports weekly meetings. Rotating days, calendar grids, handwriting and period-only schedules without clock times may need manual entry. Keep using the course editor for alternating weeks or exceptions.
+
 ## Focus
 
 Tap **Focus** on Today to start a short session. Open an assignment to choose 15 minutes, 25 minutes, untimed work or a custom timer. **Minimize** keeps the active timer above the tabs. **Switch** lets you pick a different step without changing what’s pinned. If a timer is running, you can review the current session before switching.

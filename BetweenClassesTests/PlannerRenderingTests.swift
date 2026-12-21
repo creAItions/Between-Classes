@@ -80,6 +80,16 @@ final class PlannerRenderingTests: XCTestCase {
         try await capture(NavigationStack { FocusHistoryView() }, name: "History")
         try await capture(NavigationStack { FocusSharePreview(record: record) }, name: "Share-card", dark: true)
         try await capture(PlannerRootView(initialTab: .assignments).dynamicTypeSize(.accessibility1), name: "Assignments-Large")
+        try await capture(ScheduleImportView(), name: "Import")
+        let example = try await ScheduleImportTests.example()
+        let review = NavigationStack {
+            ScheduleImportReview(draft: example, restart: {}, close: {})
+        }
+        try await capture(review, name: "Import-Review")
+        try await capture(review, name: "Import-Dark", dark: true)
+        if let row = example.rows.first {
+            try await capture(ImportRowEditor(row: row, previews: example.previews, confirm: { _ in }), name: "Import-Edit")
+        }
         focus.open(assignment: essay, step: thesis)
         focus.isPresented = false
         try await capture(FocusView(), name: "Focus")

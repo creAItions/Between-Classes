@@ -38,11 +38,11 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/Planner.xcresult" \
             -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
       - name: Export simulator review images
-        if: success() && github.ref == 'refs/heads/overhaul-of-design'
+        if: success() && (github.ref == 'refs/heads/overhaul-of-design' || github.ref == 'refs/heads/smart-schedule-import')
         run: |
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Planner.xcresult" --output-path "$RUNNER_TEMP/review"
       - name: Save simulator review images
-        if: success() && github.ref == 'refs/heads/overhaul-of-design'
+        if: success() && (github.ref == 'refs/heads/overhaul-of-design' || github.ref == 'refs/heads/smart-schedule-import')
         uses: actions/upload-artifact@v4
         with:
           name: Daybook-simulator

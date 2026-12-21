@@ -15,6 +15,7 @@ struct TodayView: View {
     @Query private var meetings: [ClassMeeting]
     @Query private var exceptions: [MeetingException]
     @State private var showingAdd = false
+    @State private var importingSchedule = false
     @State private var showingSettings = false
     @State private var showingTargets = false
     @State private var selectedTarget: FocusTarget?
@@ -29,6 +30,7 @@ struct TodayView: View {
         .navigationTitle("Today")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $importingSchedule) { ScheduleImportView() }
         .sheet(isPresented: $showingAdd) { AssignmentEditorView() }
         .sheet(isPresented: $showingSettings) {
             NavigationStack {
@@ -394,6 +396,8 @@ struct TodayView: View {
             Button("Add an assignment", systemImage: "plus") { showingAdd = true }
                 .buttonStyle(.borderedProminent)
                 .foregroundStyle(PlannerStyle.accentText)
+            Button("Import schedule", systemImage: "doc.viewfinder") { importingSchedule = true }
+                .buttonStyle(.bordered)
             Button("Set up courses", action: onOpenCourses)
                 .buttonStyle(.borderless)
                 .frame(minHeight: 44)

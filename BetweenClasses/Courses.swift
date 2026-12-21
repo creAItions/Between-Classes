@@ -6,6 +6,7 @@ struct CoursesView: View {
     @Query(sort: \Course.name) private var courses: [Course]
     @State private var addingCourse = false
     @State private var addingTerm = false
+    @State private var importingSchedule = false
 
     var body: some View {
         ScrollView {
@@ -21,6 +22,8 @@ struct CoursesView: View {
                     } description: {
                         Text("Add a course to organize its classes and assignments.")
                     } actions: {
+                        Button("Import schedule", systemImage: "doc.viewfinder") { importingSchedule = true }
+                            .buttonStyle(.bordered)
                         Button("Add course") { addingCourse = true }
                             .buttonStyle(.borderedProminent)
                             .foregroundStyle(PlannerStyle.accentText)
@@ -76,12 +79,14 @@ struct CoursesView: View {
                 Menu {
                     Button("Add course", systemImage: "book.badge.plus") { addingCourse = true }
                     Button("Add term", systemImage: "calendar.badge.plus") { addingTerm = true }
+                    Button("Import schedule", systemImage: "doc.viewfinder") { importingSchedule = true }
                 } label: {
                     DaybookAddLabel()
                 }
-                .accessibilityLabel("Add course or term")
+                .accessibilityLabel("Add course, add term or import schedule")
             }
         }
+        .sheet(isPresented: $importingSchedule) { ScheduleImportView() }
         .sheet(isPresented: $addingCourse) {
             NavigationStack { CourseEditor() }
         }
